@@ -3,6 +3,6 @@
    quem protege os dados são as regras (RLS) do arquivo vice-love-supabase.sql. */
 window.VL_CONFIG={
   url:'https://ritmbrrkrooamzcodfem.supabase.co',
-key:'sb_publishable_COLE_A_CHAVE_INTEIRA_AQUI',
+  key:'',            // cole aqui a chave sb_publishable_... (Settings > API Keys)
   poll:30000
 };
