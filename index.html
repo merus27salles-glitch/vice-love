@@ -1,0 +1,1509 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12062a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<title>Vice Love</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: cabeçalho com pôr do sol e palmeiras, conteúdo em coluna única de até 560px, barra de abas fixa embaixo. */
+:root{
+  --bg:#12062a; --bg2:#1d0a42; --surface:#2b1259; --surface2:#3a1b70; --line:#5a31a8;
+  --fg:#fdeeff; --muted:#bba4e3; --pink:#ff3fa0; --cyan:#2be3ff; --orange:#ff9d3d;
+  --good:#3be8a4; --bad:#ff5266;
+  --display:'Bungee','Impact','Arial Black',sans-serif;
+  --body:'Barlow','Segoe UI',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background-color:var(--bg);
+  background-image:linear-gradient(180deg,#12062a 0,#240a52 50%,#4d1066 100%);
+  background-attachment:fixed;
+  color:var(--fg); font:500 15px/1.45 var(--body);
+  -webkit-tap-highlight-color:transparent;
+}
+.wrap{
+  max-width:560px; margin:0 auto; padding-block:12px 112px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+h2,h3{font-family:var(--display);font-weight:400;letter-spacing:.02em;margin:0}
+h2{font-size:18px} h3{font-size:16px}
+small,.muted{color:var(--muted)}
+.hero{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);isolation:isolate}
+.scene{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:.75}
+.hero-in{padding:16px;display:grid;gap:14px;background:linear-gradient(180deg,rgba(18,6,42,.1),rgba(18,6,42,.72))}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.brand{font-family:var(--display);font-size:32px;line-height:1;color:var(--pink);
+  background:linear-gradient(90deg,var(--orange),var(--pink));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.sub{color:var(--fg);font-weight:600;margin-top:4px;overflow-wrap:anywhere}
+.bal{text-align:right;background:rgba(18,6,42,.6);border:1px solid var(--cyan);border-radius:12px;padding:6px 12px;min-width:84px}
+.bal span{font-family:var(--display);font-size:26px;color:var(--cyan);display:block;line-height:1.1;font-variant-numeric:tabular-nums}
+.bal small{text-transform:uppercase;letter-spacing:.12em;font-size:11px}
+.wanted{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lbl{text-transform:uppercase;letter-spacing:.12em;font-size:12px;font-weight:700;color:var(--muted)}
+.stars{display:flex;gap:4px}
+.stars span{display:grid}
+.stars svg{width:22px;height:22px;fill:none;stroke:var(--line)}
+.stars .on svg{fill:var(--orange);stroke:var(--orange);filter:drop-shadow(0 0 6px rgba(255,157,61,.8))}
+.as{display:grid;gap:6px}
+.as small{font-size:12px;text-transform:uppercase;letter-spacing:.1em}
+.seg{display:flex;gap:3px;background:rgba(8,2,20,.55);border-radius:12px;padding:3px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;font-weight:700;cursor:pointer;color:var(--muted)}
+.seg button.on{background:linear-gradient(90deg,var(--pink),var(--orange));color:#1b0638}
+main{display:grid;gap:16px;margin-top:16px}
+.sec{display:grid;gap:10px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sec-h small{font-weight:600}
+.m{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px;min-width:0}
+.m.late{border-color:var(--orange)}
+.m-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.m-title{font-weight:700;font-size:16px;overflow-wrap:anywhere;min-width:0}
+.pts{font-family:var(--display);color:var(--cyan);white-space:nowrap;font-size:15px;font-variant-numeric:tabular-nums}
+.pts s{color:var(--muted);font-family:var(--body);font-size:12px;margin-right:4px}
+.pts.pen{color:var(--orange)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--muted)}
+.tag{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700;border:1px solid var(--line);color:var(--muted)}
+.tag.ok{border-color:var(--good);color:var(--good)}
+.tag.bad{border-color:var(--bad);color:var(--bad)}
+.tag.wait{border-color:var(--cyan);color:var(--cyan)}
+.tag.warn{border-color:var(--orange);color:var(--orange)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;border:0;border-radius:12px;padding:0 16px;font-weight:700;cursor:pointer;background:var(--surface2);color:var(--fg)}
+.btn.pri{background:linear-gradient(90deg,var(--pink),var(--orange));color:#1b0638}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn.bad{background:var(--bad);color:#2a0008}
+.btn.good{background:var(--good);color:#032a1b}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.block{width:100%}
+.bar{height:8px;border-radius:99px;background:#12062a;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--pink))}
+.panel{background:rgba(18,6,42,.6);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:16px;color:var(--muted);text-align:center}
+.note{font-size:13px;color:var(--muted)}
+.rank{display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.row.me{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink) inset}
+.pos{font-family:var(--display);font-size:22px;width:30px;color:var(--orange);font-variant-numeric:tabular-nums}
+.row .nm{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.row .sc{font-family:var(--display);color:var(--cyan);font-variant-numeric:tabular-nums}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(29,10,66,.97);border-top:1px solid var(--line)}
+.tabs nav{max-width:560px;margin:0 auto;display:flex;
+  padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-right,0px))}
+.tabs button{flex:1;min-height:52px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;gap:2px;font-size:12px;font-weight:700;cursor:pointer;border-radius:12px}
+.tabs button svg{width:22px;height:22px}
+.tabs button.on{color:var(--pink)}
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(8,2,20,.72);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:560px;max-height:92%;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;
+  padding:18px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px));display:grid;gap:12px}
+.f{display:grid;gap:6px}
+.f label{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+input,select,textarea{width:100%;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+textarea{min-height:76px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{color:var(--bad);font-weight:600;min-height:1.2em;margin:0}
+.proof{width:100%;max-height:300px;object-fit:contain;border-radius:12px;background:#000}
+.ov{position:fixed;inset:0;z-index:80;display:grid;place-items:center;text-align:center;padding:24px;background:rgba(8,2,20,.86);cursor:pointer}
+.ov h2{font-size:clamp(34px,12vw,64px);line-height:1;animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
+.ov.passed h2{background:linear-gradient(90deg,var(--orange),var(--pink));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.ov.wasted h2{color:var(--bad);text-shadow:0 0 24px rgba(255,82,102,.6)}
+.ov p{margin:12px 0 0;font-weight:700;font-size:18px;overflow-wrap:anywhere}
+.ov .big{font-family:var(--display);font-size:28px;color:var(--cyan)}
+.ov.arrived h2{color:var(--cyan);text-shadow:0 0 24px rgba(43,227,255,.6)}
+.ov .btn{margin-top:16px}
+.chip{min-height:36px;border-radius:99px;padding:0 14px;border:1px solid var(--line);background:transparent;color:var(--muted);font-weight:700;cursor:pointer}
+.chip.on{border-color:var(--cyan);color:var(--cyan)}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;background:var(--surface2);border:1px solid var(--cyan);border-radius:12px;padding:10px 16px;font-weight:700;max-width:90%;text-align:center}
+.code{font-family:var(--display);font-size:22px;color:var(--cyan);letter-spacing:.06em;user-select:all;overflow-wrap:anywhere}
+a.btn{display:inline-grid;place-items:center;text-decoration:none}
+.mapbox{position:relative}
+.maphost{isolation:isolate;height:min(58svh,440px);min-height:300px;border-radius:14px;overflow:hidden;border:1px solid var(--pink);box-shadow:0 0 18px rgba(255,63,160,.35);background:#1c0b40}
+#map-cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.mapctl{position:absolute;right:10px;top:10px;display:grid;gap:6px;z-index:5}
+.mbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(18,6,42,.88);color:var(--fg);font:700 22px/1 var(--body);display:grid;place-items:center;cursor:pointer;padding:0}
+.mbtn svg{width:22px;height:22px}
+.compass{position:absolute;left:10px;top:10px;width:36px;height:36px;border-radius:50%;background:rgba(18,6,42,.88);border:1px solid var(--pink);color:var(--pink);font:400 14px var(--display);display:grid;place-items:center;pointer-events:none;z-index:5}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.rowbtn{width:100%;text-align:left;cursor:pointer;color:var(--fg);font:inherit}
+.rowbtn .dot{margin:0;flex:none}
+.rowbtn .dist{color:var(--cyan);font-weight:700;white-space:nowrap}
+.hero{border:2px solid var(--fr,var(--line));box-shadow:0 0 var(--glow,0px) var(--fr,transparent)}
+.lvl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.badge{display:inline-flex;align-items:center;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;border:1px solid var(--orange);color:var(--orange);background:rgba(18,6,42,.55)}
+.flame{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--orange);font-size:13px}
+.flame svg{width:16px;height:16px;fill:var(--orange)}
+.hbar{margin-top:6px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.chips .chip{flex:none}
+.wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wall figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+.wall img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.wall figcaption{padding:6px 10px;font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.row.lock{opacity:.55}
+.ck{display:flex;align-items:flex-start;gap:10px;font-size:14px}
+.ck input{width:auto;min-height:0;margin-top:3px;flex:none}
+.ov.reveal h2{color:var(--pink);text-shadow:0 0 24px rgba(255,63,160,.6)}
+@media (prefers-reduced-motion:reduce){.ov h2{animation:none}}
+html{color-scheme:dark}
+body{margin:0}
+#map-cv{touch-action:auto;cursor:auto;background:#1c0b40}
+#map-cv .leaflet-tile-pane{filter:sepia(1) hue-rotate(235deg) saturate(2.4) brightness(1.2) contrast(1.05)}
+.vpin{background:none;border:0}
+.pinb{width:30px;height:30px;border-radius:50%;background:var(--c);border:2px solid #fdeeff;display:grid;place-items:center;color:#1b0638;font:700 15px var(--body);box-shadow:0 0 14px var(--c)}
+.pinb.sel{transform:scale(1.25)}
+.pc{width:10px;height:10px;border-radius:50%;border:2px solid #1b0638;display:block}
+.vme{background:none;border:0}
+.vme .meb{width:20px;height:20px;border-radius:50%;background:#2be3ff;border:2.5px solid #fdeeff;box-shadow:0 0 14px #2be3ff;animation:mep 1.6s infinite}
+@keyframes mep{0%{box-shadow:0 0 0 0 rgba(43,227,255,.7)}100%{box-shadow:0 0 0 22px rgba(43,227,255,0)}}
+.vtip{background:rgba(18,6,42,.92);border:1px solid var(--pink);color:var(--fg);font-weight:700;border-radius:8px;box-shadow:none}
+.vtip.leaflet-tooltip-top:before{border-top-color:var(--pink)}
+.leaflet-container{font-family:var(--body)}
+.leaflet-control-attribution{background:rgba(18,6,42,.75)!important;color:var(--muted)!important}
+.leaflet-control-attribution a{color:var(--cyan)!important}
+@media (prefers-reduced-motion:reduce){.vme .meb{animation:none}}
+.vpar{background:none;border:0}
+.parb{width:24px;height:24px;border-radius:50%;background:#c77dff;border:2.5px solid #fdeeff;box-shadow:0 0 14px #c77dff}
+</style>
+
+</head><body>
+<div id="app"></div>
+<div id="toast-host"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ---------- Armazenamento ----------
+   Hoje tudo fica neste aparelho (localStorage). Para ligar no Supabase, troque só
+   store.load e store.save: o resto do app trabalha com o objeto S. O esquema das
+   tabelas está no arquivo vice-love-supabase.sql. */
+const KEY='vicelove.v1';
+const store={
+  load(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}},
+  save(s){try{localStorage.setItem(KEY,JSON.stringify(s));return true}catch(e){return false}}
+};
+
+/* ---------- Utilidades ---------- */
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const z2=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+z2(d.getMonth()+1)+'-'+z2(d.getDate());
+const today=()=>dstr(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return dstr(d)};
+const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
+const weekStart=s=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return dstr(d)};
+const shortDate=s=>s.split('-').reverse().slice(0,2).join('/');
+const code4=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let r='';for(let i=0;i<4;i++)r+=a[Math.floor(Math.random()*a.length)];return r};
+
+const I={
+  flame:'<svg viewBox="0 0 24 24"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/></svg>',
+  more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  star:'<svg viewBox="0 0 24 24" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.4L12 17.4l-5.7 3 1.1-6.4L2.8 9.5l6.4-.9z"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  locate:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
+  target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
+  gift:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8C9 8 7 6.5 8 5s4 0 4 3zM12 8c3 0 5-1.5 4-3s-4 0-4 3z"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8M10 18h4"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>'
+};
+
+const SCENE=`<svg class="scene" viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="vl-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0e5c"/><stop offset="1" stop-color="#8a1f78"/></linearGradient>
+<linearGradient id="vl-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#ff3fa0"/></linearGradient>
+<mask id="vl-cut"><rect width="400" height="190" fill="#fff"/><rect x="200" y="118" width="160" height="3" fill="#000"/><rect x="200" y="130" width="160" height="4" fill="#000"/><rect x="200" y="143" width="160" height="5" fill="#000"/><rect x="200" y="157" width="160" height="6" fill="#000"/></mask>
+</defs>
+<rect width="400" height="190" fill="url(#vl-sky)"/>
+<circle cx="280" cy="108" r="64" fill="url(#vl-sun)" mask="url(#vl-cut)"/>
+<rect y="170" width="400" height="20" fill="#0d0420"/>
+<g stroke="#0d0420" stroke-width="5" stroke-linecap="round" fill="none">
+<path d="M46 190C48 150 58 120 78 92"/><path d="M78 92c-18-14-38-14-56-4M78 92c-6-20-22-32-40-34M78 92c10-18 28-24 46-20M78 92c14-6 30-2 42 10M78 92c-12 4-22 14-26 26"/>
+<path d="M356 190C354 156 346 130 330 108"/><path d="M330 108c16-12 34-12 50-4M330 108c4-18 18-28 34-30M330 108c-10-16-26-22-42-18M330 108c-12-4-26 0-36 10"/>
+</g></svg>`;
+
+/* ---------- Estado ---------- */
+function seed(){
+  const ws=weekStart(today());
+  const m=(o)=>Object.assign({id:uid(),type:'mission',late:'star',pct:50,status:'open',week:ws,demo:true,created:today()},o);
+  return {v:1,
+    couple:{nick:'Nosso casal',code:'VICE-'+code4(),linked:false},
+    names:{him:'Ele',her:'Ela'}, me:'him', limit:200,
+    missions:[
+      m({title:'Lavar a louça do jantar',points:10,due:addDays(1)}),
+      m({title:'Limpar o chão da sala',points:10,due:addDays(2),late:'reduced',pct:50}),
+      m({title:'Jantar surpresa no sábado',points:40,due:addDays(3),late:'wasted'}),
+      m({title:'Passar o aspirador no quarto',points:15,due:addDays(0),status:'pending',note:'Feito de manhã, antes do trabalho.',lateSubmit:false,submittedAt:today()}),
+      m({title:'Arrumar a cama',points:10,due:addDays(-1),status:'approved',awarded:10,doneAt:today(),doneWeek:ws})
+    ],
+    rewards:[
+      {id:uid(),title:'Jantar fora, ela escolhe o lugar',cost:150,claimed:false,demo:true},
+      {id:uid(),title:'Uma folga da louça',cost:60,claimed:false,demo:true}
+    ]};
+}
+let S=(()=>{const l=store.load();return l&&l.v===1?l:seed()})();
+const ui={tab:'missions',sheet:null,overlay:null,photo:null,rank:'week',confirm:null,toast:'',mapSel:null,mapFitted:false};
+const save=()=>{if(!store.save(S))showToast('Não deu para salvar neste aparelho');if(window.vlChanged)window.vlChanged()};
+
+/* Centro padrão do mapa até a pessoa informar a própria posição. */
+const DEF={lat:-23.0903,lng:-47.2181};
+/* Missões de exemplo com local (marcadas como exemplo), uma única vez por aparelho. */
+function migrate(){
+  if(S.mapSeeded)return;
+  const g=(a,b,n)=>({lat:DEF.lat+a,lng:DEF.lng+b,name:n});
+  const base={type:'mission',late:'star',pct:50,status:'open',week:weekStart(today()),demo:true,created:today()};
+  const jan=S.missions.find(m=>m.title==='Jantar surpresa no sábado');
+  if(jan&&!jan.loc)jan.loc=g(.0071,.0083,'Restaurante do jantar');
+  S.missions.push(
+    Object.assign({id:uid(),title:'Comprar pão na padaria',points:10,due:addDays(1),loc:g(.0042,-.0061,'Padaria da esquina')},base),
+    Object.assign({id:uid(),title:'Buscar flores para ela',points:20,due:addDays(2),late:'reduced',loc:g(-.0030,.0049,'Floricultura')},base),
+    Object.assign({id:uid(),title:'Passar no mercado: leite e frutas',points:15,due:addDays(0),loc:g(-.0058,-.0072,'Mercado do bairro')},base)
+  );
+  S.mapSeeded=true;save();
+}
+migrate();
+/* Histórico de lugares: duas visitas de exemplo, marcadas como exemplo. */
+function migrateHist(){
+  if(S.histSeeded)return;
+  S.visits=S.visits||[];
+  const t=Date.now();
+  S.visits.push(
+    {id:uid(),mid:'',title:'Comprar pão na padaria',place:'Padaria da esquina',lat:DEF.lat+.0045,lng:DEF.lng-.0058,ts:t-864e5,demo:true},
+    {id:uid(),mid:'',title:'Sorvete depois do jantar',place:'Sorveteria da praça',lat:DEF.lat-.0036,lng:DEF.lng+.0041,ts:t-3*864e5,demo:true,pen:true}
+  );
+  S.histSeeded=true;save();
+}
+migrateHist();
+/* Posição de cada um: cada papel guarda a sua; a do par só aparece se ele estiver compartilhando.
+   O par de exemplo (ela) some em "Limpar exemplos". */
+function migratePos(){
+  if(S.posSeeded)return;
+  S.posBy=S.posBy||{};
+  if(S.pos&&!S.posBy[S.me])S.posBy[S.me]=S.pos;
+  S.share=S.share||{him:false,her:false};
+  if(!S.posBy.her){S.posBy.her={lat:DEF.lat+.0020,lng:DEF.lng-.0030,acc:30,src:'manual',ts:Date.now()-5*60e3,demo:true};S.share.her=true}
+  S.posSeeded=true;save();
+}
+migratePos();
+
+const addTo=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return dstr(d)};
+const doer=m=>m.for||'him';
+const fullPts=m=>(m.points||0)*(m.flash?2:1);
+const isOverdue=m=>(m.flash&&m.dueAt)?Date.now()>m.dueAt:today()>m.due;
+const isActive=m=>m.status==='open'||m.status==='rejected';
+const eff=m=>(m.late==='reduced'&&isOverdue(m))?Math.round(fullPts(m)*(100-m.pct)/100):fullPts(m);
+const hid=m=>!!(m.secret&&!m.revealed&&S.me==='him'&&isActive(m));
+const tt=m=>hid(m)?'Missão surpresa':m.title;
+const fmtLeft=ms=>{const m=Math.max(1,Math.round(ms/60000));return m<60?m+' min':Math.floor(m/60)+' h '+z2(m%60)+' min'};
+
+const LEVELS=[
+  {n:'Novato de Vice City',at:0,c:'#bba4e3'},{n:'Ajudante de Rua',at:100,c:'#2be3ff'},{n:'Motorista de Fuga',at:300,c:'#3be8a4'},
+  {n:'Parceiro de Crime',at:600,c:'#ff9d3d'},{n:'Chefe do Bairro',at:1000,c:'#ff3fa0'},{n:'Rei de Vice City',at:2000,c:'#c77dff'},{n:'Lenda do Casal',at:4000,c:'#ffd23f'}];
+function levelOf(t){
+  let i=0;LEVELS.forEach((l,k)=>{if(t>=l.at)i=k});
+  const l=LEVELS[i],next=LEVELS[i+1]||null;
+  return Object.assign({i,next,pct:next?Math.round((t-l.at)/(next.at-l.at)*100):100},l);
+}
+function streakLen(who){
+  const a=new Set(((S.open||{})[who])||[]);
+  let d=today();if(!a.has(d))d=addTo(d,-1);
+  let n=0;while(a.has(d)){n++;d=addTo(d,-1)}
+  return n;
+}
+const TPL=[
+  {t:'Lavar a louça',p:10},{t:'Levar o lixo para fora',p:5},{t:'Passar o aspirador na casa',p:15},{t:'Arrumar a cama',p:5},
+  {t:'Fazer o jantar',p:25},{t:'Comprar o que falta no mercado',p:15},{t:'Dar banho no cachorro',p:20},{t:'Planejar um date surpresa',p:40},
+  {t:'Café da manhã na cama',p:30,ty:'duo'},{t:'Faxina da casa, os dois juntos',p:40,ty:'duo'},
+  {t:'Massagem nos pés',p:0,ty:'penalty'},{t:'Pagar um sorvete para ela',p:0,ty:'penalty'},{t:'Uma noite sem celular',p:0,ty:'penalty'}];
+const ACH=[
+  {id:'first',n:'Primeira missão',d:'Cumpra a sua primeira missão.',t:c=>c.ap.length>=1},
+  {id:'perfect',n:'Missão perfeita',d:'Aprovada de primeira e dentro do prazo.',t:c=>c.ap.some(m=>m.type==='mission'&&!m.wasRejected&&!m.lateSubmit)},
+  {id:'st7',n:'7 dias seguidos',d:'Entre no app 7 dias em sequência.',t:c=>c.best>=7},
+  {id:'st30',n:'Mês de fogo',d:'Entre no app 30 dias em sequência.',t:c=>c.best>=30},
+  {id:'clean',n:'Semana limpa',d:'3 ou mais missões cumpridas numa semana, nenhuma atrasada ou perdida.',t:c=>c.weeks.length>0},
+  {id:'nostar7',n:'Sem estrelas por 7 dias',d:'Uma semana sem nível de procurado.',t:c=>c.clean>=7},
+  {id:'nostar30',n:'Sem estrelas por um mês',d:'30 dias sem nível de procurado.',t:c=>c.clean>=30},
+  {id:'marathon',n:'Maratona',d:'5 missões cumpridas na mesma semana.',t:c=>c.mar>=5},
+  {id:'duo',n:'Dupla perfeita',d:'Cumpra uma missão em dupla.',t:c=>c.ap.some(m=>m.kind==='duo')},
+  {id:'flash',n:'Mais rápido que a polícia',d:'Cumpra uma missão relâmpago no prazo.',t:c=>c.ap.some(m=>m.flash&&!m.lateSubmit)},
+  {id:'photo',n:'Primeira memória',d:'Missão aprovada com foto.',t:c=>c.ap.some(m=>m.photo)},
+  {id:'vault',n:'Cofre cheio',d:'Bata a meta de um cofre.',t:()=>(S.vaults||[]).some(v=>v.saved>=v.goal)}];
+function achCtx(){
+  const ap=S.missions.filter(m=>m.status==='approved'&&doer(m)==='him'&&!m.demo);
+  const wk={};ap.forEach(m=>{wk[m.doneWeek]=(wk[m.doneWeek]||0)+1});
+  return {ap,best:S.best||0,clean:S.cleanSince?dayDiff(S.cleanSince,today()):0,
+    mar:Math.max(0,...Object.values(wk)),
+    weeks:Object.keys(wk).filter(w=>wk[w]>=3&&!S.missions.some(m=>m.week===w&&(m.status==='wasted'||m.lateSubmit)))};
+}
+function checkAch(){
+  S.ach=S.ach||{};const c=achCtx(),nw=[];
+  ACH.forEach(a=>{if(!S.ach[a.id]&&a.t(c)){S.ach[a.id]=today();nw.push(a.n)}});
+  if(nw.length)showToast('Conquista: '+nw.join(', '));
+  return nw.length>0;
+}
+function stats(){
+  const ws=weekStart(today()),mo=today().slice(0,7);
+  const ap=S.missions.filter(m=>m.status==='approved'),bon=S.bonuses||[];
+  const sum=l=>l.reduce((a,x)=>a+(x.awarded!=null?x.awarded:(x.pts||0)),0);
+  const earned=sum(ap)+sum(bon);
+  const spent=S.rewards.filter(r=>r.claimed).reduce((a,r)=>a+r.cost,0)+(S.vaults||[]).reduce((a,v)=>a+v.saved,0);
+  const tips=bon.filter(b=>b.kind==='tip'&&b.week===ws).reduce((a,b)=>a+b.pts,0);
+  return {
+    earned,spent,balance:earned-spent,
+    weekEarned:sum(ap.filter(m=>m.doneWeek===ws))+sum(bon.filter(b=>b.week===ws)),
+    monthEarned:sum(ap.filter(m=>(m.doneAt||'').slice(0,7)===mo))+sum(bon.filter(b=>(b.date||'').slice(0,7)===mo)),
+    alloc:S.missions.filter(m=>m.type!=='penalty'&&doer(m)==='him'&&m.week===ws&&m.status!=='proposed'&&m.status!=='declined').reduce((a,m)=>a+fullPts(m),0)+tips,
+    stars:Math.min(5,S.missions.filter(m=>isActive(m)&&isOverdue(m)&&m.late==='star'&&doer(m)==='him').length)
+  };
+}
+function spawnNext(m){
+  if(!m.repeat||m.spawned)return;
+  m.spawned=true;
+  const nd=addTo(m.due>today()?m.due:today(),m.repeat==='daily'?1:7);
+  const n={id:'r'+m.id,type:m.type,kind:m.kind,title:m.title,points:m.points,due:nd,late:m.late,pct:m.pct,status:'open',week:weekStart(nd),created:today(),repeat:m.repeat};
+  if(m.loc)n.loc=m.loc;if(m.secret)n.secret=true;if(m.for)n.for=m.for;if(m.by)n.by=m.by;
+  S.missions.push(n);
+}
+function trackDay(){
+  S.open=S.open||{him:[],her:[]};
+  const a=S.open[S.me]||(S.open[S.me]=[]),t=today();let ch=false;
+  if(!a.includes(t)){a.push(t);if(a.length>400)a.shift();ch=true}
+  const L=streakLen('him');
+  if(L>(S.best||0)){S.best=L;ch=true}
+  S.bonuses=S.bonuses||[];
+  for(let k=7;k<=L;k+=7){
+    const key='st'+addTo(t,-(L-1))+':'+k;
+    if(!S.bonuses.some(b=>b.key===key)){S.bonuses.push({id:key,kind:'streak',key,k,pts:10,date:t,week:weekStart(t),seen:false});ch=true}
+  }
+  return ch;
+}
+function reminders(){
+  let ch=false;const now=new Date(),ws=weekStart(today());
+  if(S.me==='him')S.missions.forEach(m=>{
+    if(!isActive(m)||doer(m)!=='him')return;
+    if(m.flash&&m.dueAt){if(!m.remF&&m.dueAt>Date.now()&&m.dueAt-Date.now()<=36e5){m.remF=true;ch=true;notify('Missão relâmpago acabando',tt(m)+' vence às '+hhmm(m.dueAt))}}
+    else if(m.due===today()&&now.getHours()>=16&&m.remD!==today()){m.remD=today();ch=true;notify('Missão vence hoje',tt(m))}
+  });
+  if(now.getDay()===0&&now.getHours()>=19&&S.sumN!==ws){S.sumN=ws;ch=true;notify('Resumo da semana','Veja como foi a semana de vocês')}
+  return ch;
+}
+function badge(){
+  try{
+    const n=S.me==='her'?S.missions.filter(m=>m.status==='pending'||m.status==='proposed').length:S.missions.filter(m=>isActive(m)&&doer(m)==='him').length;
+    if(navigator.setAppBadge){if(n)navigator.setAppBadge(n);else navigator.clearAppBadge()}
+  }catch(e){}
+}
+function tick(){
+  let ch=false;
+  S.missions.forEach(m=>{if(isActive(m)&&isOverdue(m)&&m.late==='wasted'){m.status='wasted';m.wasteSeen=false;ch=true;spawnNext(m)}});
+  const w=S.missions.find(m=>m.status==='wasted'&&m.wasteSeen===false);
+  if(w&&!ui.overlay){ui.overlay={kind:'wasted',text:w.title};w.wasteSeen=true;ch=true}
+  if(trackDay())ch=true;
+  if(!S.cleanSince){S.cleanSince=today();ch=true}
+  else if(stats().stars>0&&S.cleanSince!==today()){S.cleanSince=today();ch=true}
+  if(checkAch())ch=true;
+  if(reminders())ch=true;
+  if(S.me==='him'&&!ui.overlay){
+    const b=(S.bonuses||[]).find(x=>x.seen===false);
+    if(b){b.seen=true;ch=true;ui.overlay={kind:'passed',head:b.kind==='tip'?'Bônus':'Sequência',text:b.kind==='tip'?(b.msg||'Bônus dela'):'Você entrou '+b.k+' dias seguidos',pts:b.pts}}
+  }
+  badge();
+  if(ch){save();render()}
+}
+
+/* ---------- Telas ---------- */
+function dueLabel(m){
+  if(m.flash&&m.dueAt){const ms=m.dueAt-Date.now();return ms<=0?'tempo esgotado':'até '+hhmm(m.dueAt)+' (faltam '+fmtLeft(ms)+')'}
+  const d=dayDiff(today(),m.due);
+  const t=d===0?'vence hoje':d>0?`vence em ${d} dia${d>1?'s':''}`:`atrasada há ${-d} dia${-d>1?'s':''}`;
+  return t+' ('+shortDate(m.due)+')';
+}
+function ruleLabel(m){
+  if(m.type==='penalty')return 'Castigo';
+  if(m.late==='none')return 'Sem pontos e sem estrelas';
+  if(m.flash)return 'Pontos em dobro, perde a missão se passar do tempo';
+  return m.late==='wasted'?'Perde a missão se atrasar':m.late==='star'?'Atrasou: ganha 1 estrela':`Atrasou: vale ${100-m.pct}% dos pontos`;
+}
+function hero(st){
+  const seg=(v,n)=>`<button type="button" class="${S.me===v?'on':''}" data-act="as" data-v="${v}">${esc(n)}</button>`;
+  const lv=levelOf(st.earned),L=streakLen('him');
+  return `<header class="hero" style="--fr:${lv.c};--glow:${6+lv.i*4}px">${SCENE}<div class="hero-in">
+  <div class="top"><div><div class="brand">Vice Love</div><div class="sub">${esc(S.couple.nick)}</div>
+  <div class="lvl"><span class="badge" style="color:${lv.c};border-color:${lv.c}">${esc(lv.n)}</span>${L?`<span class="flame">${I.flame}${L} dia${L>1?'s':''} seguido${L>1?'s':''}</span>`:''}</div></div>
+  <div class="bal"><span>${st.balance}</span><small>pontos</small></div></div>
+  ${lv.next?`<div><div class="bar hbar" role="img" aria-label="Progresso para ${esc(lv.next.n)}"><i style="width:${lv.pct}%"></i></div><small>Faltam ${lv.next.at-st.earned} pts para ${esc(lv.next.n)}</small></div>`:''}
+  <div class="wanted"><span class="lbl">Nível de procurado</span>
+  <div class="stars" role="img" aria-label="${st.stars} de 5 estrelas">${[1,2,3,4,5].map(i=>`<span class="${i<=st.stars?'on':''}">${I.star}</span>`).join('')}</div></div>
+  ${window.VL_SYNC?'':`<div class="as"><small>Ver como (demonstração em um só aparelho)</small><div class="seg" role="group">${seg('him',S.names.him)}${seg('her',S.names.her)}</div></div>`}
+  </div></header>`;
+}
+function card(m){
+  const her=S.me==='her',dr=doer(m),mine=S.me===dr,od=isActive(m)&&isOverdue(m),pen=m.type==='penalty',h=hid(m);
+  let pts;
+  if(pen)pts='<span class="pts pen">Castigo</span>';
+  else if(dr==='her')pts='<span class="pts pen">Pedido</span>';
+  else if(m.status==='proposed')pts=`<span class="pts">${m.points?'sugere '+m.points+' pts':''}</span>`;
+  else if(m.status==='declined')pts='';
+  else if(m.status==='approved')pts=`<span class="pts">+${m.awarded} pts</span>`;
+  else if(m.status==='wasted')pts=`<span class="pts"><s>${fullPts(m)}</s>0 pts</span>`;
+  else if(eff(m)!==fullPts(m))pts=`<span class="pts"><s>${fullPts(m)}</s>${eff(m)} pts</span>`;
+  else pts=`<span class="pts">${fullPts(m)} pts</span>`;
+  const tags={open:'',rejected:'<span class="tag bad">Recusada, refaça</span>',pending:'<span class="tag wait">Aguardando aprovação</span>',approved:'<span class="tag ok">Cumprida</span>',wasted:'<span class="tag bad">Perdida</span>',
+    proposed:`<span class="tag wait">${her?'Proposta dele':'Aguardando ela aceitar'}</span>`,declined:'<span class="tag bad">Ela recusou</span>'}[m.status];
+  const del=`${ui.confirm==='del:'+m.id
+      ?`<button class="btn bad" data-act="del-ok" data-id="${m.id}">Confirmar remoção</button><button class="btn ghost" data-act="cancel">Cancelar</button>`
+      :`<button class="btn ghost" data-act="del" data-id="${m.id}">Remover</button>`}`;
+  let acts='';
+  if(m.status==='proposed'){
+    acts=her?`<button class="btn good" data-act="accept" data-id="${m.id}">Aceitar</button><button class="btn ghost" data-act="decline" data-id="${m.id}">Recusar</button>`:del;
+  }else if(m.status==='declined'){
+    acts=her?'':del;
+  }else{
+    if(mine&&isActive(m)){if(!h)acts=`<button class="btn pri" data-act="submit" data-id="${m.id}">Marcar como feita</button>`}
+    else if(!mine&&m.status==='pending')acts=`<button class="btn pri" data-act="review" data-id="${m.id}">Revisar</button>`;
+    if(her&&isActive(m)&&dr==='him')acts+=`<button class="btn ghost" data-act="loc" data-id="${m.id}">${m.loc?'Mudar local':'Definir local'}</button>`+del;
+    else if(isActive(m)&&((her&&dr==='her')||(!her&&m.by==='him')))acts+=del;
+  }
+  const extra=(m.kind==='duo'?'<span class="tag warn">Em dupla</span>':'')+(m.flash?'<span class="tag bad">Relâmpago x2</span>':'')
+    +(m.secret?'<span class="tag">Surpresa</span>':'')+(m.repeat?`<span class="tag">Repete ${m.repeat==='daily'?'todo dia':'toda semana'}</span>`:'')
+    +(m.by==='him'&&m.status!=='proposed'?'<span class="tag">Ideia dele</span>':'');
+  const where=m.loc?(h?'<span>Local secreto: aparece quando você chegar perto</span>':`<span>${locLabel(m)}</span>`):'';
+  const hide=m.status==='approved'||m.status==='wasted'||m.status==='proposed'||m.status==='declined';
+  return `<article class="m ${od?'late':''}">
+  <div class="m-top"><div class="m-title">${esc(tt(m))}</div>${pts}</div>
+  <div class="meta">${tags}${extra}${m.autoArrived&&m.status==='pending'?'<span class="tag ok">Chegou (GPS)</span>':''}${m.demo?'<span class="tag">exemplo</span>':''}
+  ${hide?'':`<span>${dueLabel(m)}</span>`}${m.status==='proposed'||m.status==='declined'?'':`<span>${ruleLabel(m)}</span>`}${where}</div>
+  ${m.kind==='duo'&&isActive(m)?'<div class="note">Missão em dupla: os dois fazem juntos. Os pontos vão para ele.</div>':''}
+  ${m.rejectNote&&m.status==='rejected'?`<div class="note">Motivo: ${esc(m.rejectNote)}</div>`:''}
+  ${acts?`<div class="acts">${acts}</div>`:''}</article>`;
+}
+function missionsView(st){
+  const her=S.me==='her';
+  const act=S.missions.filter(isActive).sort((a,b)=>a.due.localeCompare(b.due));
+  const pend=S.missions.filter(m=>m.status==='pending');
+  const prop=S.missions.filter(m=>m.status==='proposed');
+  const done=S.missions.filter(m=>m.status==='approved'||m.status==='wasted'||m.status==='declined').sort((a,b)=>(b.doneAt||b.created||'').localeCompare(a.doneAt||a.created||'')).slice(0,8);
+  let h='';
+  if(her)h+=`<section class="panel"><div class="sec-h"><h3>Pontos da semana</h3><small>${st.alloc} de ${S.limit} distribuídos</small></div>
+    <div class="bar"><i style="width:${Math.min(100,Math.round(st.alloc/S.limit*100))}%"></i></div>
+    <div class="acts"><button class="btn pri" data-act="new-mission">Nova missão</button><button class="btn" data-act="tip">Dar bônus</button></div></section>`;
+  else h+=`<section class="panel"><div class="sec-h"><h3>Tem uma ideia?</h3></div><div class="note">Proponha uma missão, uma missão em dupla ou um pedido. Ela decide se aceita e quantos pontos vale.</div>
+    <button class="btn pri block" data-act="new-mission">Propor ao par</button></section>`;
+  if(prop.length)h+=`<section class="sec"><div class="sec-h"><h2>${her?'Propostas dele':'Suas propostas'}</h2><small>${prop.length}</small></div>${prop.map(card).join('')}</section>`;
+  if(pend.length)h+=`<section class="sec"><div class="sec-h"><h2>${her?'Para você aprovar':'Esperando aprovação'}</h2><small>${pend.length}</small></div>${pend.map(card).join('')}</section>`;
+  h+=`<section class="sec"><div class="sec-h"><h2>${her?'Missões em andamento':'Suas missões'}</h2><small>${act.length}</small></div>
+    ${act.length?act.map(card).join(''):`<div class="empty">${her?'Nenhuma missão aberta. Crie a primeira.':'Nada pendente por enquanto.'}</div>`}</section>`;
+  if(done.length)h+=`<section class="sec"><div class="sec-h"><h2>Histórico</h2></div>${done.map(card).join('')}</section>`;
+  return h;
+}
+function rewardsView(st){
+  const her=S.me==='her';
+  let h='';
+  if(her)h+=`<button class="btn pri block" data-act="new-reward">Novo prêmio</button>`;
+  else h+=`<section class="panel"><div class="sec-h"><h3>Seu saldo</h3><span class="pts">${st.balance} pts</span></div><div class="note">Ganhou ${st.earned} no total e já gastou ${st.spent}.</div></section>`;
+  const list=[...S.rewards].sort((a,b)=>a.cost-b.cost);
+  h+=`<section class="sec"><div class="sec-h"><h2>Prêmios</h2><small>${list.length}</small></div>`;
+  h+=list.length?list.map(r=>{
+    const pct=Math.min(100,Math.round(Math.max(0,st.balance)/r.cost*100));
+    const can=!r.claimed&&st.balance>=r.cost;
+    return `<article class="m"><div class="m-top"><div class="m-title">${esc(r.title)}</div><span class="pts">${r.cost} pts</span></div>
+    <div class="meta">${r.claimed?'<span class="tag ok">Resgatado</span>':''}${r.demo?'<span class="tag">exemplo</span>':''}</div>
+    ${r.claimed?'':`<div class="bar"><i style="width:${pct}%"></i></div><div class="note">${can?'Meta batida.':`Faltam ${r.cost-Math.max(0,st.balance)} pts`}</div>`}
+    ${!her&&!r.claimed?`<div class="acts"><button class="btn good" data-act="claim" data-id="${r.id}" ${can?'':'disabled'}>Resgatar</button></div>`:''}
+    ${her&&!r.claimed?`<div class="acts">${ui.confirm==='rdel:'+r.id?`<button class="btn bad" data-act="rdel-ok" data-id="${r.id}">Confirmar remoção</button><button class="btn ghost" data-act="cancel">Cancelar</button>`:`<button class="btn ghost" data-act="rdel" data-id="${r.id}">Remover</button>`}</div>`:''}
+    </article>`}).join(''):`<div class="empty">${her?'Cadastre prêmios para ele correr atrás.':'Ela ainda não cadastrou prêmios.'}</div>`;
+  return h+'</section>';
+}
+const DIVS=[['Bronze',0],['Prata',500],['Ouro',1500],['Diamante',3000]];
+const divOf=t=>DIVS.reduce((d,[n,v])=>t>=v?n:d,'Bronze');
+const DEMO_RANK=[
+  {n:'Dani e Rafa',w:180,m:620,t:2140,f:1},{n:'Bia e Leo',w:150,m:540,t:1890,f:1},{n:'Mari e Téo',w:90,m:300,t:1210},
+  {n:'Lari e Gui',w:40,m:120,t:560},{n:'Cris e Duda',w:20,m:60,t:210}];
+function rankData(per,board,st){
+  const k=per==='week'?'w':per==='month'?'m':'t';
+  let l=[...DEMO_RANK,{n:S.couple.nick,w:st.weekEarned,m:st.monthEarned,t:st.earned,me:true}];
+  if(board==='div'){const d=divOf(st.earned);l=l.filter(x=>divOf(x.t)===d)}
+  if(board==='friends')l=l.filter(x=>x.f||x.me);
+  return {k,list:l.sort((a,b)=>b[k]-a[k])};
+}
+function rankView(st){
+  const per=ui.rank==='total'?'total':ui.rank==='month'?'month':'week',bd=ui.board||'all';
+  const {k,list}=rankData(per,bd,st);
+  const d=new Date(),left=new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate();
+  const mes=d.toLocaleDateString('pt-BR',{month:'long'});
+  const sg=(act,cur,items)=>`<div class="seg">${items.map(([v,n])=>`<button type="button" class="${cur===v?'on':''}" data-act="${act}" data-v="${v}">${n}</button>`).join('')}</div>`;
+  const tr=S.trophies||[];
+  return `<section class="sec"><div class="sec-h"><h2>Ranking de casais</h2><small>quem é o melhor marido?</small></div>
+  ${sg('rank',per,[['week','Semana'],['month','Mês'],['total','Geral']])}
+  ${sg('board',bd,[['all','Todos'],['div','Minha divisão'],['friends','Amigos']])}
+  <div class="rank">${list.map((r,i)=>`<div class="row ${r.me?'me':''}"><span class="pos">${i+1}</span>
+  <span class="nm">${esc(r.n)}${r.me?' <span class="tag ok">vocês</span>':' <span class="tag">exemplo</span>'}<br><small>${divOf(r.t)}</small></span><span class="sc">${r[k]}</span></div>`).join('')}</div>
+  <div class="panel"><div class="sec-h"><h3>Temporada de ${esc(mes)}</h3><small>faltam ${left} dia${left===1?'':'s'}</small></div>
+   <div class="note">O 1º lugar do mês ganha o troféu da temporada. Divisão de vocês: <b>${divOf(st.earned)}</b> (Bronze, Prata a partir de 500 pts, Ouro a partir de 1500, Diamante a partir de 3000).</div>
+   <div class="note">${tr.length?tr.map(t=>esc(t.month)).join(', '):'Troféus ganhos: nenhum ainda.'}</div></div>
+  <p class="note">Só o apelido do casal aparece no ranking. Os outros casais e a lista de amigos são exemplos. O ranking real chega quando o app estiver ligado ao Supabase.</p></section>`;
+}
+function moreView(st){
+  const subs=[['ach','Conquistas'],['wall','Mural'],['vault','Cofre'],['sum','Resumo'],['set','Ajustes']];
+  const cur=ui.more||'ach';
+  const nav=`<div class="chips">${subs.map(([k,n])=>`<button type="button" class="chip ${cur===k?'on':''}" data-act="more" data-v="${k}">${n}</button>`).join('')}</div>`;
+  return nav+(cur==='ach'?achView(st):cur==='wall'?wallView():cur==='vault'?vaultView(st):cur==='sum'?sumView(st):settingsView());
+}
+function achView(st){
+  const lv=levelOf(st.earned),L=streakLen('him');
+  let h=`<section class="panel"><div class="sec-h"><h3>${esc(lv.n)}</h3><small>${st.earned} pts no total</small></div>
+   ${lv.next?`<div class="bar"><i style="width:${lv.pct}%"></i></div><div class="note">Faltam ${lv.next.at-st.earned} pts para ${esc(lv.next.n)}.</div>`:'<div class="note">Nível máximo.</div>'}
+   <div class="note">Sequência: ${L} dia${L===1?'':'s'} (melhor: ${S.best||0}). A cada 7 dias seguidos entrando no app ele ganha +10 pts, fora do limite semanal dela.</div></section>`;
+  h+=`<section class="sec"><div class="sec-h"><h2>Patentes</h2></div><div class="rank">${LEVELS.map((l,i)=>`<div class="row ${i===lv.i?'me':''} ${i>lv.i?'lock':''}"><span class="dot" style="background:${l.c};margin:0;flex:none"></span><span class="nm">${esc(l.n)}<br><small>a partir de ${l.at} pts, moldura nessa cor</small></span></div>`).join('')}</div></section>`;
+  const u=S.ach||{};
+  h+=`<section class="sec"><div class="sec-h"><h2>Conquistas</h2><small>${ACH.filter(a=>u[a.id]).length} de ${ACH.length}</small></div><div class="rank">${ACH.map(a=>`<div class="row ${u[a.id]?'':'lock'}"><span class="nm">${esc(a.n)}<br><small>${esc(a.d)}</small></span>${u[a.id]?`<span class="tag ok">${shortDate(u[a.id])}</span>`:'<span class="tag">bloqueada</span>'}</div>`).join('')}</div></section>`;
+  return h;
+}
+function wallView(){
+  const ph=S.missions.filter(m=>m.status==='approved'&&m.photo).sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||''));
+  return `<section class="sec"><div class="sec-h"><h2>Memórias de Vice City</h2><small>${ph.length}</small></div>
+  ${ph.length?`<div class="wall">${ph.map(m=>`<figure><img src="${m.photo}" alt="Foto da missão ${esc(m.title)}" loading="lazy"><figcaption>${esc(m.title)}<br><small>${shortDate(m.doneAt)}</small></figcaption></figure>`).join('')}</div>`:'<div class="empty">As fotos das missões aprovadas aparecem aqui.</div>'}
+  <p class="note">Por enquanto as fotos ficam só neste aparelho.</p></section>`;
+}
+function vaultView(st){
+  const her=S.me==='her',vs=S.vaults||[];
+  let h=`<section class="sec"><div class="sec-h"><h2>Cofre do casal</h2><small>${vs.length}</small></div>`;
+  h+=her?`<button class="btn pri block" data-act="new-vault">Novo cofre</button>`:`<div class="panel"><div class="sec-h"><h3>Seu saldo</h3><span class="pts">${st.balance} pts</span></div></div>`;
+  h+=vs.length?vs.map(v=>{
+    const pct=Math.min(100,Math.round(v.saved/v.goal*100)),done=v.saved>=v.goal;
+    const acts=(!her&&!done?`<button class="btn good" data-act="deposit" data-id="${v.id}" ${st.balance>0?'':'disabled'}>Depositar</button>`:'')
+      +(her&&done&&!v.delivered?`<button class="btn good" data-act="vdone" data-id="${v.id}">Marcar como entregue</button>`:'')
+      +(her?(ui.confirm==='vdel:'+v.id?`<button class="btn bad" data-act="vdel-ok" data-id="${v.id}">Confirmar remoção</button><button class="btn ghost" data-act="cancel">Cancelar</button>`:`<button class="btn ghost" data-act="vdel" data-id="${v.id}">Remover</button>`):'');
+    return `<article class="m"><div class="m-top"><div class="m-title">${esc(v.title)}</div><span class="pts">${v.saved} / ${v.goal}</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="meta">${v.delivered?'<span class="tag ok">Entregue</span>':done?'<span class="tag ok">Meta batida: falta ela entregar</span>':`<span>Faltam ${v.goal-v.saved} pts</span>`}</div>
+    ${acts?`<div class="acts">${acts}</div>`:''}</article>`}).join(''):`<div class="empty">${her?'Crie um cofre para um prêmio grande, como uma viagem.':'Ela ainda não criou um cofre.'}</div>`;
+  return h+`<p class="note">Os pontos depositados saem do saldo dele e ficam no cofre. Se ela remover o cofre, os pontos voltam.</p></section>`;
+}
+function sumView(st){
+  const ws=weekStart(today()),pw=addTo(ws,-7);
+  const ap=S.missions.filter(m=>m.status==='approved'&&doer(m)==='him');
+  const wk=ap.filter(m=>m.doneWeek===ws);
+  const best=wk.reduce((b,m)=>(!b||m.awarded>b.awarded)?m:b,null);
+  const last=ap.filter(m=>m.doneWeek===pw).reduce((a,m)=>a+m.awarded,0)+(S.bonuses||[]).filter(b=>b.week===pw).reduce((a,b)=>a+b.pts,0);
+  const lost=S.missions.filter(m=>m.status==='wasted'&&m.week===ws).length;
+  const {list}=rankData('week','all',st);
+  const pos=list.findIndex(x=>x.me)+1,diff=st.weekEarned-last;
+  const L=streakLen('him');
+  return `<section class="sec"><div class="sec-h"><h2>Resumo da semana</h2><small>desde ${shortDate(ws)}</small></div>
+  <div class="panel"><div class="row"><span class="nm">Pontos ganhos</span><span class="sc">${st.weekEarned}</span></div>
+   <div class="note">${diff>0?'+'+diff+' em relação à semana passada.':diff<0?diff+' em relação à semana passada.':'Igual à semana passada.'}</div>
+   <div class="row"><span class="nm">Missões cumpridas</span><span class="sc">${wk.length}</span></div>
+   <div class="row"><span class="nm">Missão perdida</span><span class="sc">${lost}</span></div>
+   <div class="row"><span class="nm">Estrelas de procurado</span><span class="sc">${st.stars}</span></div>
+   <div class="row"><span class="nm">Sequência</span><span class="sc">${L} d</span></div>
+   <div class="row"><span class="nm">Posição no ranking (exemplo)</span><span class="sc">${pos}º de ${list.length}</span></div>
+   <div class="note">Melhor missão: ${best?esc(best.title)+' (+'+best.awarded+' pts)':'nenhuma ainda nesta semana.'}</div></div>
+  <p class="note">No domingo, depois das 19h, o aviso do resumo aparece sozinho se o app estiver aberto. Com o app fechado, depende do Supabase.</p></section>`;
+}
+function settingsView(){
+  const c=S.couple;
+  const wa='https://wa.me/?text='+encodeURIComponent('Entra no nosso Vice Love! Código do casal: '+c.code);
+  const cf=k=>ui.confirm===k;
+  return `<section class="sec"><div class="sec-h"><h2>Ajustes</h2></div>
+  <div class="panel"><h3>Casal</h3>
+   <div class="f"><label for="s-nick">Apelido do casal no ranking</label><input id="s-nick" maxlength="30" value="${esc(c.nick)}"></div>
+   <div class="two"><div class="f"><label for="s-him">Nome dele</label><input id="s-him" maxlength="20" value="${esc(S.names.him)}"></div>
+   <div class="f"><label for="s-her">Nome dela</label><input id="s-her" maxlength="20" value="${esc(S.names.her)}"></div></div>
+   <div class="f"><label for="s-limit">Pontos que ela pode dar por semana</label><input id="s-limit" type="number" min="10" max="2000" step="10" value="${S.limit}"></div>
+   <button class="btn pri" data-act="save-settings">Salvar ajustes</button></div>
+  ${window.VL_SYNC?`<div class="panel"><h3>Conta e casal</h3>
+   <div class="note">Conectado como ${esc(VL_SYNC.email||'')} (${VL_SYNC.role==='him'?'ele':'ela'}).</div>
+   <div class="code">${esc(VL_SYNC.code||'')}</div>
+   <div class="note">Código do casal. O par entra com ele na tela inicial.</div>
+   <div class="note">Sincronização: ${esc(VL_SYNC.status||'...')}</div>
+   <div class="acts"><button class="btn" data-act="copy">Copiar código</button><a class="btn" href="${wa}" target="_blank" rel="noopener">Convidar pelo WhatsApp</a></div>
+   <div class="acts"><button class="btn ghost" data-vl="sync">Sincronizar agora</button><button class="btn ghost" data-vl="out">Sair da conta</button>
+   ${cf('vl-leave')?`<button class="btn bad" data-vl="leave-ok">Confirmar desvincular</button><button class="btn ghost" data-act="cancel">Cancelar</button>`:`<button class="btn ghost" data-act="vl-leave">Desvincular casal</button>`}</div></div>`:`  <div class="panel"><h3>Vincular os dois celulares</h3>
+   <div class="code">${esc(c.code)}</div>
+   <div>${c.linked?'<span class="tag ok">Vinculado (simulação)</span>':'<span class="tag wait">Aguardando o par</span>'}</div>
+   <div class="acts"><button class="btn" data-act="copy">Copiar código</button><a class="btn" href="${wa}" target="_blank" rel="noopener">Convidar pelo WhatsApp</a></div>
+   <div class="acts">${c.linked
+     ?(cf('unlink')?`<button class="btn bad" data-act="unlink-ok">Confirmar desvincular</button><button class="btn ghost" data-act="cancel">Cancelar</button>`:`<button class="btn ghost" data-act="unlink">Desvincular</button>`)
+     :`<button class="btn ghost" data-act="link-sim">Simular vínculo</button>`}</div>
+   <p class="note">Por enquanto cada celular guarda os próprios dados. A vinculação de verdade, com cada um no seu aparelho, entra quando ligarmos o Supabase.</p></div>`}
+  <div class="panel"><h3>Posição e avisos</h3>
+   <div class="acts"><button class="btn ${(S.share&&S.share[S.me])?'good':''}" data-act="share">${(S.share&&S.share[S.me])?'Compartilhando minha posição':'Compartilhar minha posição'}</button>
+   <button class="btn" data-act="notif">${('Notification' in window)?(Notification.permission==='granted'?'Avisos ligados neste aparelho':'Ligar avisos neste aparelho'):'Avisos indisponíveis aqui'}</button></div>
+   <p class="note">Seu par só vê a sua posição enquanto o compartilhamento estiver ligado, e você desliga quando quiser. Com o app aberto, o aviso de chegada aparece na hora. Avisos com o app fechado dependem do Supabase.</p></div>
+  <div class="panel"><h3>Dados</h3>
+   <div class="acts">${cf('demo')?`<button class="btn bad" data-act="demo-ok">Confirmar limpeza</button><button class="btn ghost" data-act="cancel">Cancelar</button>`:`<button class="btn ghost" data-act="demo">Limpar exemplos</button>`}
+   ${cf('reset')?`<button class="btn bad" data-act="reset-ok">Confirmar zerar tudo</button><button class="btn ghost" data-act="cancel">Cancelar</button>`:`<button class="btn ghost" data-act="reset">Zerar tudo</button>`}</div></div></section>`;
+}
+function tabbar(){
+  const t=(k,ic,n)=>`<button type="button" class="${ui.tab===k?'on':''}" data-act="tab" data-v="${k}">${I[ic]}<span>${n}</span></button>`;
+  return `<div class="tabs"><nav>${t('missions','target','Missões')}${t('map','pin','Mapa')}${t('rewards','gift','Prêmios')}${t('rank','trophy','Ranking')}${t('more','more','Mais')}</nav></div>`;
+}
+function sheetHtml(){
+  const sh=ui.sheet;if(!sh)return '';
+  const m=S.missions.find(x=>x.id===sh.id);
+  let b='';
+  if(sh.kind==='mission'){
+    const her=S.me==='her',left=S.limit-stats().alloc;
+    const tpls=TPL.map((t,i)=>({t,i})).filter(x=>her||x.t.ty!=='penalty').map(({t,i})=>`<option value="${i}">${esc(t.t)}${t.p?' ('+t.p+' pts)':''}${t.ty==='penalty'?' (castigo)':''}</option>`).join('');
+    b=`<h3>${her?'Nova missão':'Propor ao par'}</h3>
+    <div class="f"><label for="f-tpl">Modelo pronto</label><select id="f-tpl"><option value="">Começar do zero</option>${tpls}</select></div>
+    <div class="f"><label for="f-type">Tipo</label><select id="f-type">${her
+      ?'<option value="mission">Missão com pontos</option><option value="duo">Missão em dupla (os dois fazem)</option><option value="penalty">Castigo</option>'
+      :'<option value="mission">Missão para mim (ela decide os pontos)</option><option value="duo">Missão em dupla</option><option value="ask">Pedido para ela</option>'}</select></div>
+    <div class="f"><label for="f-title">${her?'O que ele precisa fazer':'O que você quer propor'}</label><input id="f-title" maxlength="80" placeholder="Ex.: levar o lixo para fora"></div>
+    <div class="two"><div class="f" id="pts-wrap"><label for="f-pts">${her?'Pontos':'Pontos que você sugere'}</label><input id="f-pts" type="number" min="1" max="${S.limit}" value="10"></div>
+    <div class="f"><label for="f-due">Prazo</label><input id="f-due" type="date" min="${today()}" value="${addDays(3)}"></div></div>
+    ${her?`<div class="f" id="flash-wrap"><label for="f-flash">Relâmpago (prazo curto, pontos em dobro)</label><select id="f-flash"><option value="">Não</option><option value="1">1 hora</option><option value="2">2 horas</option><option value="4">4 horas</option><option value="8">8 horas</option></select></div>
+    <div class="f"><label for="f-late">Se atrasar</label><select id="f-late"><option value="star">Ganha 1 estrela de procurado</option><option value="reduced">Vale menos pontos</option><option value="wasted">Perde a missão</option></select></div>
+    <div class="f" id="pct-wrap" hidden><label for="f-pct">Desconto por atraso (%)</label><input id="f-pct" type="number" min="10" max="90" step="5" value="50"></div>
+    <div class="f"><label for="f-repeat">Repetir</label><select id="f-repeat"><option value="">Não repete</option><option value="daily">Todo dia</option><option value="weekly">Toda semana</option></select></div>`:''}
+    ${locFields(null)}
+    ${her?`<label class="ck" for="f-secret"><input type="checkbox" id="f-secret"><span>Missão surpresa: ele só vê o título e o local quando chegar perto (precisa de local)</span></label>
+    <p class="note" id="left">Ainda dá para distribuir ${left} pts nesta semana.</p>`:'<p class="note">Ela decide se aceita, os pontos e o prazo final.</p>'}
+    <p class="err" id="err" role="alert"></p>
+    <div class="acts"><button class="btn pri" data-act="save-mission">${her?'Criar missão':'Enviar proposta'}</button><button class="btn ghost" data-act="close">Cancelar</button></div>`;
+  }else if(sh.kind==='accept'&&m){
+    const ask=doer(m)==='her',left=S.limit-stats().alloc;
+    b=`<h3>${esc(m.title)}</h3><div class="note">${ask?'Pedido dele para você. Se aceitar, ele entra na sua lista.':'Proposta dele. Você define pontos e prazo.'}</div>
+    <div class="two">${ask?'':`<div class="f"><label for="f-pts">Pontos</label><input id="f-pts" type="number" min="1" max="${S.limit}" value="${Math.max(1,Math.min(m.points||10,left))}"></div>`}
+    <div class="f"><label for="f-due">Prazo</label><input id="f-due" type="date" min="${today()}" value="${m.due>=today()?m.due:addDays(3)}"></div></div>
+    ${ask?'':`<div class="f"><label for="f-late">Se atrasar</label><select id="f-late"><option value="star">Ganha 1 estrela de procurado</option><option value="reduced">Vale menos pontos</option><option value="wasted">Perde a missão</option></select></div>
+    <div class="f" id="pct-wrap" hidden><label for="f-pct">Desconto por atraso (%)</label><input id="f-pct" type="number" min="10" max="90" step="5" value="50"></div>
+    <p class="note">Ainda dá para distribuir ${left} pts nesta semana.</p>`}
+    <p class="err" id="err" role="alert"></p>
+    <div class="acts"><button class="btn good" data-act="accept-ok" data-id="${m.id}">Aceitar</button><button class="btn ghost" data-act="close">Cancelar</button></div>`;
+  }else if(sh.kind==='tip'){
+    const left=S.limit-stats().alloc;
+    b=`<h3>Dar bônus</h3><div class="note">Pontos extras por algo que você não pediu. Contam no limite da semana (restam ${left} pts).</div>
+    <div class="f"><label for="t-pts">Pontos</label><input id="t-pts" type="number" min="1" max="${S.limit}" value="5"></div>
+    <div class="f"><label for="t-msg">Recado</label><input id="t-msg" maxlength="80" placeholder="Ex.: obrigada por arrumar a sala"></div>
+    <p class="err" id="err" role="alert"></p>
+    <div class="acts"><button class="btn pri" data-act="save-tip">Enviar bônus</button><button class="btn ghost" data-act="close">Cancelar</button></div>`;
+  }else if(sh.kind==='vault'){
+    b=`<h3>Novo cofre</h3>
+    <div class="f"><label for="v-title">Prêmio do casal</label><input id="v-title" maxlength="60" placeholder="Ex.: viagem de fim de semana"></div>
+    <div class="f"><label for="v-goal">Meta em pontos</label><input id="v-goal" type="number" min="10" max="20000" value="500"></div>
+    <p class="err" id="err" role="alert"></p>
+    <div class="acts"><button class="btn pri" data-act="save-vault">Criar cofre</button><button class="btn ghost" data-act="close">Cancelar</button></div>`;
+  }else if(sh.kind==='deposit'){
+    const v=(S.vaults||[]).find(x=>x.id===sh.id),bal=stats().balance;
+    if(v)b=`<h3>${esc(v.title)}</h3><div class="note">Seu saldo: ${bal} pts. Faltam ${v.goal-v.saved} pts no cofre.</div>
+    <div class="f"><label for="d-amt">Quantos pontos depositar</label><input id="d-amt" type="number" min="1" value="${Math.max(1,Math.min(bal,v.goal-v.saved))}"></div>
+    <p class="err" id="err" role="alert"></p>
+    <div class="acts"><button class="btn good" data-act="dep-ok" data-id="${v.id}">Depositar</button><button class="btn ghost" data-act="close">Cancelar</button></div>`;
+  }else if(sh.kind==='reward'){
+    b=`<h3>Novo prêmio</h3>
+    <div class="f"><label for="r-title">Prêmio</label><input id="r-title" maxlength="80" placeholder="Ex.: massagem nos pés"></div>
+    <div class="f"><label for="r-cost">Custo em pontos</label><input id="r-cost" type="number" min="1" max="5000" value="100"></div>
+    <p class="err" id="err" role="alert"></p>
+    <div class="acts"><button class="btn pri" data-act="save-reward">Cadastrar prêmio</button><button class="btn ghost" data-act="close">Cancelar</button></div>`;
+  }else if(sh.kind==='submit'&&m){
+    b=`<h3>${esc(m.title)}</h3>
+    <div class="f"><label for="note">Recado para ela (opcional)</label><textarea id="note" maxlength="200" placeholder="Ex.: feito, ficou brilhando"></textarea></div>
+    <div class="f"><label for="f-photo">Foto como prova (opcional)</label><input id="f-photo" type="file" accept="image/*"></div>
+    <img class="proof" id="preview" alt="Prévia da foto" hidden>
+    <div class="acts"><button class="btn pri" data-act="send-submit" data-id="${m.id}">Enviar para aprovação</button><button class="btn ghost" data-act="close">Cancelar</button></div>`;
+  }else if(sh.kind==='loc'&&m){
+    b=`<h3>Local da missão</h3><div class="note">${esc(m.title)}</div>
+    ${locFields(m.loc)}
+    <p class="err" id="err" role="alert"></p>
+    <div class="acts"><button class="btn pri" data-act="save-loc" data-id="${m.id}">Salvar local</button>${m.loc?`<button class="btn ghost" data-act="rm-loc" data-id="${m.id}">Remover local</button>`:''}<button class="btn ghost" data-act="close">Cancelar</button></div>`;
+  }else if(sh.kind==='pos'){
+    b=`<h3>Sua posição</h3>
+    <div class="f"><label for="f-mypos">Coordenadas ou link do Google Maps</label><input id="f-mypos" autocomplete="off" placeholder="-23.0903, -47.2181"></div>
+    <p class="note">No Google Maps, segure o dedo onde você está para marcar e copie as coordenadas que aparecem.</p>
+    <p class="err" id="err" role="alert"></p>
+    <div class="acts"><button class="btn pri" data-act="save-pos">Definir posição</button><button class="btn ghost" data-act="close">Cancelar</button></div>`;
+  }else if(sh.kind==='review'&&m){
+    b=`<h3>${esc(m.title)}</h3>
+    <div class="meta"><span>${m.type==='penalty'?'Castigo':doer(m)==='her'?'Pedido dele':'Vale '+eff2(m)+' pts'}</span>${m.lateSubmit?'<span class="tag warn">enviada com atraso</span>':''}${m.autoArrived?'<span class="tag ok">chegada confirmada pelo GPS</span>':''}</div>
+    ${m.note?`<div class="panel">${esc(m.note)}</div>`:'<div class="note">Sem recado.</div>'}
+    ${m.photo?`<img class="proof" src="${m.photo}" alt="Foto enviada como prova">`:'<div class="note">Sem foto.</div>'}
+    <div class="f"><label for="rej">Motivo, se for recusar</label><input id="rej" maxlength="100" placeholder="Ex.: ainda tem louça na pia"></div>
+    <div class="acts"><button class="btn good" data-act="approve" data-id="${m.id}">Aprovar</button><button class="btn bad" data-act="reject" data-id="${m.id}">Recusar</button><button class="btn ghost" data-act="close">Fechar</button></div>`;
+  }
+  return `<div class="scrim" data-act="close-bg"><div class="sheet" role="dialog" aria-modal="true">${b}</div></div>`;
+}
+function eff2(m){return (m.late==='reduced'&&m.lateSubmit)?Math.round(fullPts(m)*(100-m.pct)/100):fullPts(m)}
+function overlayHtml(){
+  const o=ui.overlay;if(!o)return '';
+  if(o.kind==='arrived')return `<div class="ov arrived" data-act="dismiss"><div><h2>Você chegou</h2><p>${esc(o.place)}</p><p class="note">${o.pen?'Castigo':'Missão'}: ${esc(o.text)}</p><p class="note">Chegada registrada. Enviada para ela aprovar.</p>${S.me==='him'&&o.id?`<button class="btn" data-act="arrive-submit" data-id="${o.id}">Adicionar foto ou recado</button>`:''}</div></div>`;
+  if(o.kind==='reveal')return `<div class="ov reveal" data-act="dismiss"><div><h2>Surpresa revelada</h2><p>${esc(o.text)}</p><p class="note">${esc(o.place)}</p></div></div>`;
+  return o.kind==='passed'
+    ?`<div class="ov passed" data-act="dismiss"><div><h2>${esc(o.head||'Mission passed')}</h2><p>${esc(o.text)}</p>${o.pts?`<p class="big">+${o.pts} pts</p>`:''}</div></div>`
+    :`<div class="ov wasted" data-act="dismiss"><div><h2>Wasted</h2><p>Missão perdida: ${esc(o.text)}</p></div></div>`;
+}
+function render(){
+  const st=stats();
+  const v=ui.tab==='missions'?missionsView(st):ui.tab==='map'?mapView(st):ui.tab==='rewards'?rewardsView(st):ui.tab==='rank'?rankView(st):moreView(st);
+  $('#app').innerHTML=`<div class="wrap">${hero(st)}<main>${v}</main></div>${tabbar()}${sheetHtml()}${overlayHtml()}`;
+  if(ui.tab==='map'){
+    const host=$('#map-host');
+    if(host)mapApi.mount(host);
+  }
+  if(ui.overlay){clearTimeout(ui.ovT);ui.ovT=setTimeout(()=>{ui.overlay=null;render()},ui.overlay.kind==='arrived'?9000:3600)}
+}
+function showToast(t){
+  const h=$('#toast-host');h.innerHTML=`<div class="toast" role="status">${esc(t)}</div>`;
+  clearTimeout(ui.tt);ui.tt=setTimeout(()=>{h.innerHTML=''},2600);
+}
+function openSheet(s){ui.sheet=s;ui.photo=null;ui.confirm=null;render();setTimeout(()=>{const f=document.querySelector('.sheet input,.sheet textarea');if(f&&f.type!=='file')f.focus()},50)}
+function readPhoto(file){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader();
+    fr.onload=()=>{const im=new Image();
+      im.onload=()=>{const k=Math.min(1,720/Math.max(im.width,im.height));const c=document.createElement('canvas');
+        c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))};
+      im.onerror=rej;im.src=fr.result};
+    fr.onerror=rej;fr.readAsDataURL(file);
+  });
+}
+
+/* ---------- Posição e mapa ----------
+   Mapa estilizado desenhado em canvas: as distâncias e as posições relativas são reais
+   (calculadas das coordenadas), as ruas e os bairros são ilustração. O mapa de ruas real
+   com tiles entra na versão instalada. */
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rad=d=>d*Math.PI/180;
+function hav(a,b){const dl=rad(b.lat-a.lat),dg=rad(b.lng-a.lng);const x=Math.sin(dl/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dg/2)**2;return 2*6371000*Math.asin(Math.sqrt(x))}
+const fmtDist=m=>m<50?'no local':m<950?Math.round(m/10)*10+' m':m<10000?(Math.round(m/100)/10).toString().replace('.',',')+' km':Math.round(m/1000)+' km';
+const hhmm=ts=>new Date(ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+let ORG=S.pos?{lat:S.pos.lat,lng:S.pos.lng}:{lat:DEF.lat,lng:DEF.lng};
+const proj=(lat,lng)=>({x:(lng-ORG.lng)*111320*Math.cos(rad(ORG.lat)),y:(lat-ORG.lat)*110540});
+const mv={cx:0,cy:0,z:.2};
+
+function parseGeo(s){
+  s=String(s||'').replace(/[−‒-―]/g,'-').trim();
+  if(!s)return null;
+  const n='(-?\\d{1,3}(?:\\.\\d+)?)';
+  const pats=[new RegExp('@'+n+','+n),new RegExp('!3d'+n+'!4d'+n),new RegExp('[?&](?:q|ll|query|destination|center)='+n+'(?:,|%2C)'+n),new RegExp('^'+n+'\\s*[,;\\s]\\s*'+n+'$')];
+  for(const re of pats){
+    const m=s.match(re);
+    if(m){const lat=parseFloat(m[1]),lng=parseFloat(m[2]);if(Math.abs(lat)<=90&&Math.abs(lng)<=180)return {lat,lng}}
+  }
+  return null;
+}
+function getGps(){
+  return new Promise((res,rej)=>{
+    try{
+      if(!navigator.geolocation){rej(new Error('sem-geo'));return}
+      navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),e=>rej(e),{enableHighAccuracy:true,timeout:9000,maximumAge:20000});
+    }catch(e){rej(e)}
+  });
+}
+function setPos(p,src,keep){S.pos={lat:p.lat,lng:p.lng,acc:p.acc||0,src,ts:Date.now()};S.posBy=S.posBy||{};S.posBy[S.me]=S.pos;if(!keep){ORG={lat:p.lat,lng:p.lng};mv.cx=0;mv.cy=0}save()}
+function tryGps(){
+  return getGps().then(p=>{setPos(p,'gps');showToast('Posição atualizada pelo GPS');return true})
+    .catch(()=>{showToast('O GPS está bloqueado nesta página. Informe sua posição manualmente.');return false});
+}
+function locFields(loc){
+  return `<div class="f"><label id="lbl-place" for="f-place">Local (opcional)</label><input id="f-place" maxlength="60" placeholder="Ex.: padaria da esquina" value="${esc(loc?loc.name:'')}"></div>
+  <div class="f"><label for="f-geo">Coordenadas ou link do Google Maps</label><input id="f-geo" autocomplete="off" placeholder="-23.0903, -47.2181" value="${loc?loc.lat.toFixed(5)+', '+loc.lng.toFixed(5):''}"></div>
+  <button type="button" class="btn ghost" data-act="use-pos">Usar minha posição atual</button>
+  <p class="note">No Google Maps, segure o dedo no lugar para marcar e copie as coordenadas que aparecem. Links completos também funcionam.</p>`;
+}
+function readLoc(){
+  const g=($('#f-geo')||{value:''}).value.trim(),n=($('#f-place')||{value:''}).value.trim();
+  if(!g)return n?{error:'Informe as coordenadas ou use sua posição atual.'}:{loc:null};
+  const p=parseGeo(g);
+  if(!p)return {error:'Não entendi as coordenadas. Cole algo como -23.0903, -47.2181 ou o link completo do Google Maps.'};
+  return {loc:{lat:p.lat,lng:p.lng,name:n||'Local da missão'}};
+}
+const mapMissions=()=>S.missions.filter(m=>m.loc&&m.status!=='proposed'&&m.status!=='declined'&&!hid(m));
+
+/* Chegada: dentro de 120 m do local de uma missão aberta (ou castigo) vira check-in e entra no histórico. */
+const other=()=>S.me==='him'?'her':'him';
+const partnerPos=()=>{const p=(S.posBy||{})[other()];return p&&(S.share||{})[other()]?p:null};
+const ago=ts=>{const m=Math.round((Date.now()-ts)/60000);return m<1?'agora':m<60?'há '+m+' min':'há '+Math.round(m/60)+' h'};
+/* Trajeto: ele vê o caminho dele até o local; ela vê o caminho dele (se ele compartilha). */
+function routeOrigin(){
+  if(S.me==='her'){const p=partnerPos();return p?{p,who:S.names[other()]}:null}
+  return S.pos?{p:S.pos,who:'Você'}:null;
+}
+function routeText(m,o,mins,dist){
+  if(!o)return S.me==='her'?S.names.him+' ainda não compartilhou a posição.':'Defina a sua posição para ver o trajeto.';
+  const who=o.who==='Você'?'Você está':o.who+' está';
+  const dd=mins==null?hav(o.p,m.loc):dist;
+  if(dd<50)return who+' no local.';
+  if(mins==null)return who+' a '+fmtDist(dd)+' do local, em linha reta.';
+  return who+' a '+fmtDist(dist)+' do local, cerca de '+Math.max(1,mins)+' min '+(ui.routeMode==='foot'?'a pé':'de carro')+'.';
+}
+function notify(title,body){
+  try{
+    if(!('Notification' in window)||Notification.permission!=='granted')return;
+    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){
+      navigator.serviceWorker.getRegistration().then(r=>{
+        if(r)r.showNotification(title,{body,icon:'icon-192.png',badge:'icon-192.png',tag:'vicelove'});
+        else new Notification(title,{body});
+      }).catch(()=>{});
+    }else new Notification(title,{body});
+  }catch(e){}
+}
+const ARRIVE_M=120;
+function logVisit(m,src){
+  S.visits=S.visits||[];
+  S.visits.push({id:uid(),mid:m.id,title:m.title,place:m.loc.name,lat:m.loc.lat,lng:m.loc.lng,ts:Date.now(),pen:m.type==='penalty',src});
+}
+function arrive(m,src){
+  /* A chegada já envia a missão: ele não marca nada, ela só aprova depois. */
+  const late=isOverdue(m);
+  m.revealed=true;m.arrivedAt=Date.now();logVisit(m,src);
+  m.status='pending';m.autoArrived=true;m.lateSubmit=late;m.submittedAt=today();
+  m.note=(m.note?m.note+' ':'')+'Chegada confirmada pelo GPS às '+hhmm(m.arrivedAt)+'.';
+  delete m.rejectNote;save();
+  notify('Você chegou',m.loc.name+': enviada para ela aprovar');
+  ui.overlay={kind:'arrived',id:m.id,text:m.title,place:m.loc.name,pen:m.type==='penalty'};
+  ui.mapSel=m.id;
+  try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}
+}
+function checkArrival(){
+  if(!S.pos||S.me!=='him')return false;
+  let rev=null;
+  S.missions.forEach(x=>{if(x.secret&&!x.revealed&&x.loc&&isActive(x)&&doer(x)==='him'&&hav(S.pos,x.loc)<=300){x.revealed=true;rev=x}});
+  const m=S.missions.find(x=>x.loc&&isActive(x)&&doer(x)==='him'&&!x.arrivedAt&&hav(S.pos,x.loc)<=ARRIVE_M);
+  if(!m){
+    if(!rev)return false;
+    save();notify('Missão surpresa revelada',rev.title);
+    ui.overlay={kind:'reveal',text:rev.title,place:rev.loc.name};render();return true;
+  }
+  arrive(m,S.pos.src);render();return true;
+}
+let watchId=null;
+function toggleWatch(){
+  if(watchId!=null){
+    try{navigator.geolocation.clearWatch(watchId)}catch(e){}
+    watchId=null;ui.watching=false;render();showToast('Acompanhamento desligado');return;
+  }
+  if(!navigator.geolocation){showToast('Este aparelho não tem GPS disponível');return}
+  try{
+    watchId=navigator.geolocation.watchPosition(p=>{
+      setPos({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy},'gps',!!S.pos);
+      if(!ui.watching){ui.watching=true;render()}
+      if(!checkArrival())mapApi.refresh();
+    },()=>{
+      watchId=null;ui.watching=false;render();
+      showToast('O GPS está bloqueado nesta página. Informe sua posição manualmente.');
+    },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+    showToast('Pedindo acesso ao GPS');
+  }catch(e){showToast('Não foi possível iniciar o GPS')}
+}
+const mState=m=>m.type==='penalty'&&isActive(m)?'pen':m.status==='approved'?'ok':m.status==='pending'?'wait':m.status==='wasted'?'bad':'open';
+const BL={open:'#ff3fa0',pen:'#ff9d3d',wait:'#2be3ff',ok:'#3be8a4',bad:'#ff5266'};
+const GL={pen:'!',ok:'✓',wait:'…',bad:'×'};
+function locLabel(m){
+  const d=S.pos?hav(S.pos,m.loc):null;
+  return 'Local: '+esc(m.loc.name)+(d==null?'':' · '+fmtDist(d));
+}
+
+/*MAPIMPL-START*/
+const REAL_MAP=true;
+/* Mapa real com Leaflet e tiles escuros da CARTO, tingidos de roxo por filtro CSS.
+   Trajeto por ruas pelo servidor público routing.openstreetmap.de (uso leve; para muito uso, troque por um serviço próprio). */
+const mapEl=document.createElement('div');
+mapEl.id='map-cv';mapEl.setAttribute('role','application');mapEl.setAttribute('aria-label','Mapa das missões');
+let LM=null,LPins=null,LVis=null,LMe=null,LRoute=null,routeTok=0;
+const routeCache={};
+function pinIcon(m){
+  const st=mState(m),sel=ui.mapSel===m.id;
+  const g=st==='open'?'<i class="pc"></i>':(GL[st]||'');
+  return L.divIcon({className:'vpin',html:'<div class="pinb'+(sel?' sel':'')+'" style="--c:'+BL[st]+'">'+g+'</div>',iconSize:[32,32],iconAnchor:[16,16]});
+}
+function layers(){
+  if(!LM)return;
+  LPins.clearLayers();LVis.clearLayers();
+  if(LMe){LMe.remove();LMe=null}
+  mapMissions().forEach(m=>{
+    const mk=L.marker([m.loc.lat,m.loc.lng],{icon:pinIcon(m),title:m.title});
+    mk.on('click',e=>{L.DomEvent.stopPropagation(e);ui.mapSel=m.id;render()});
+    mk.addTo(LPins);
+    if(ui.mapSel===m.id)mk.bindTooltip(m.title,{permanent:true,direction:'top',offset:[0,-18],className:'vtip'}).openTooltip();
+  });
+  if(ui.mapHist!==false)(S.visits||[]).forEach(v=>{
+    L.circleMarker([v.lat,v.lng],{radius:5,color:'#12062a',weight:1.5,fillColor:'#bba4e3',fillOpacity:.95}).addTo(LVis);
+  });
+  LMe=L.layerGroup().addTo(LM);
+  if(S.pos){
+    if(S.pos.acc>0)L.circle([S.pos.lat,S.pos.lng],{radius:S.pos.acc,color:'#2be3ff',weight:1,fillColor:'#2be3ff',fillOpacity:.1,interactive:false}).addTo(LMe);
+    L.marker([S.pos.lat,S.pos.lng],{icon:L.divIcon({className:'vme',html:'<div class="meb"></div>',iconSize:[22,22],iconAnchor:[11,11]}),interactive:false,keyboard:false}).addTo(LMe);
+  }
+  const pp=partnerPos();
+  if(pp){
+    const nm=S.names[other()]||'';
+    L.marker([pp.lat,pp.lng],{icon:L.divIcon({className:'vpar',html:'<div class="parb"></div>',iconSize:[26,26],iconAnchor:[13,13]}),interactive:false,keyboard:false})
+      .addTo(LMe).bindTooltip(nm+' · '+ago(pp.ts),{permanent:true,direction:'right',offset:[14,0],className:'vtip'}).openTooltip();
+  }
+}
+async function fetchRoute(a,b,mode){
+  const key=[a.lat.toFixed(4),a.lng.toFixed(4),b.lat.toFixed(4),b.lng.toFixed(4),mode].join('|');
+  if(routeCache[key])return routeCache[key];
+  const prof=mode==='foot'?'routed-foot':'routed-car';
+  const url='https://routing.openstreetmap.de/'+prof+'/route/v1/driving/'+a.lng+','+a.lat+';'+b.lng+','+b.lat+'?overview=full&geometries=geojson';
+  const r=await fetch(url);
+  if(!r.ok)throw new Error('rota');
+  const j=await r.json();
+  const rt=j.routes&&j.routes[0];
+  if(!rt)throw new Error('sem rota');
+  return routeCache[key]={coords:rt.geometry.coordinates.map(c=>[c[1],c[0]]),dist:rt.distance,dur:rt.duration};
+}
+const mapApi={
+  mount(host){
+    host.appendChild(mapEl);
+    if(!LM){
+      LM=L.map(mapEl,{zoomControl:false,worldCopyJump:true}).setView([ORG.lat,ORG.lng],14);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap · © CARTO'}).addTo(LM);
+      LRoute=L.layerGroup().addTo(LM);LPins=L.layerGroup().addTo(LM);LVis=L.layerGroup().addTo(LM);
+      LM.on('click',()=>{if(ui.mapSel){ui.mapSel=null;render()}});
+    }
+    LM.invalidateSize();
+    layers();
+    if(!ui.mapFitted){ui.mapFitted=true;this.fit()}
+    this.route();
+  },
+  zoom(f){if(!LM)return;if(f>1)LM.zoomIn();else LM.zoomOut()},
+  center(){if(LM&&S.pos)LM.setView([S.pos.lat,S.pos.lng],Math.max(LM.getZoom(),15))},
+  fit(){
+    if(!LM)return;
+    const pts=mapMissions().map(m=>[m.loc.lat,m.loc.lng]);
+    if(S.pos)pts.push([S.pos.lat,S.pos.lng]);
+    const pp=partnerPos();if(pp)pts.push([pp.lat,pp.lng]);
+    if(!pts.length){LM.setView([ORG.lat,ORG.lng],14);return}
+    if(pts.length===1){LM.setView(pts[0],15);return}
+    LM.fitBounds(L.latLngBounds(pts),{padding:[44,44],maxZoom:16});
+  },
+  focus(m){if(LM)LM.setView([m.loc.lat,m.loc.lng],Math.max(LM.getZoom(),15))},
+  refresh(){layers();this.route()},
+  route(){
+    if(!LM||ui.tab!=='map')return;
+    LRoute.clearLayers();
+    const m=S.missions.find(x=>x.id===ui.mapSel&&x.loc);
+    if(!m)return;
+    const o=routeOrigin(),el=$('#route-info');
+    if(!o){if(el)el.textContent=routeText(m,null);return}
+    const mode=ui.routeMode==='foot'?'foot':'car',tok=++routeTok;
+    if(el)el.textContent='Calculando o trajeto...';
+    L.polyline([[o.p.lat,o.p.lng],[m.loc.lat,m.loc.lng]],{color:'#2be3ff',weight:3,dashArray:'6 8',opacity:.8}).addTo(LRoute);
+    fetchRoute(o.p,m.loc,mode).then(r=>{
+      if(tok!==routeTok)return;
+      LRoute.clearLayers();
+      L.polyline(r.coords,{color:'#2be3ff',weight:5,opacity:.9}).addTo(LRoute);
+      const e2=$('#route-info');
+      if(e2)e2.textContent=routeText(m,o,Math.round(r.dur/60),r.dist);
+    }).catch(()=>{
+      if(tok!==routeTok)return;
+      const e2=$('#route-info');
+      if(e2)e2.textContent=routeText(m,o)+' Não consegui calcular o trajeto por ruas agora.';
+    });
+  }
+};
+/*MAPIMPL-END*/
+function histHtml(){
+  const all=S.visits||[];
+  const v=[...all].sort((a,b)=>b.ts-a.ts).slice(0,10);
+  const fmt=ts=>new Date(ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+hhmm(ts);
+  return `<section class="sec"><div class="sec-h"><h2>Histórico de lugares</h2><small>${all.length}</small></div>
+  ${v.length?v.map(x=>`<div class="row"><span class="dot" style="background:#bba4e3;margin:0;flex:none"></span><span class="nm">${esc(x.place)}<br><small>${esc(x.title)}${x.pen?' (castigo)':''}</small></span><span class="note">${fmt(x.ts)}${x.demo?' · exemplo':''}</span></div>`).join(''):'<div class="empty">Quando ele chegar a um local de missão, o lugar entra aqui.</div>'}</section>`;
+}
+function mapView(st){
+  const her=S.me==='her';
+  const withLoc=mapMissions();
+  const noLoc=S.missions.filter(m=>!m.loc&&isActive(m)&&doer(m)==='him'&&!m.secret).length;
+  const secN=S.me==='him'?S.missions.filter(m=>m.secret&&hid(m)).length:0;
+  const sel=S.missions.find(m=>m.id===ui.mapSel&&m.loc);
+  const rows=withLoc.map(m=>({m,d:S.pos?hav(S.pos,m.loc):null})).sort((a,b)=>(a.d==null||b.d==null)?a.m.title.localeCompare(b.m.title):a.d-b.d);
+  const posTxt=S.pos?(S.pos.src==='gps'?'GPS':'informada por você')+' às '+hhmm(S.pos.ts):'não definida';
+  const dot=c=>`<span class="dot" style="background:${c}"></span>`;
+  return `<section class="sec"><div class="sec-h"><h2>Mapa de missões</h2><small>${withLoc.length} no mapa</small></div>
+  <div class="mapbox"><div id="map-host" class="maphost"></div>
+   ${REAL_MAP?'':'<div class="compass" aria-hidden="true">N</div>'}
+   <div class="mapctl"><button type="button" class="mbtn" data-act="zoom-in" aria-label="Aproximar">+</button><button type="button" class="mbtn" data-act="zoom-out" aria-label="Afastar">−</button><button type="button" class="mbtn" data-act="center" aria-label="Centralizar em mim">${I.locate}</button><button type="button" class="mbtn" data-act="fit" aria-label="Ver todas as missões">${I.pin}</button></div></div>
+  <div class="legend"><span>${dot(BL.open)}Aberta</span><span>${dot(BL.pen)}Castigo</span><span>${dot(BL.wait)}Aguardando</span><span>${dot(BL.ok)}Cumprida</span><span>${dot('#2be3ff')}Você</span><span>${dot('#bba4e3')}Visita</span><span>${dot('#c77dff')}Seu par</span><button type="button" class="chip ${ui.mapHist!==false?'on':''}" data-act="hist">Histórico</button></div>
+  ${sel?`<div class="sec">${card(sel)}<div class="note" id="route-info"></div>${REAL_MAP?`<div class="acts"><button type="button" class="chip ${ui.routeMode!=='foot'?'on':''}" data-act="rmode" data-v="car">De carro</button><button type="button" class="chip ${ui.routeMode==='foot'?'on':''}" data-act="rmode" data-v="foot">A pé</button></div>`:''}<a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${sel.loc.lat},${sel.loc.lng}" target="_blank" rel="noopener">Abrir rota no Google Maps</a>${S.me==='him'&&isActive(sel)?`<button class="btn good" data-act="arrive" data-id="${sel.id}">Cheguei no local</button>`:''}</div>`:''}
+  <div class="panel"><div class="sec-h"><h3>Sua posição</h3><small>${posTxt}</small></div>
+   ${partnerPos()?`<div class="note">${esc(S.names[other()])} compartilhou a posição ${ago(partnerPos().ts)}${S.pos?', a '+fmtDist(hav(S.pos,partnerPos()))+' de você':''}.</div>`:`<div class="note">${esc(S.names[other()])} não está compartilhando a posição.</div>`}
+   <div class="acts"><button class="btn pri" data-act="gps">Usar GPS</button><button class="btn" data-act="pos-sheet">Informar manualmente</button>${S.pos?'<button class="btn ghost" data-act="pos-clear">Limpar</button>':''}<button class="btn ghost" data-act="watch">${ui.watching?'Parar de acompanhar':'Acompanhar posição'}</button><button class="btn ${(S.share&&S.share[S.me])?'good':'ghost'}" data-act="share">${(S.share&&S.share[S.me])?'Compartilhando minha posição':'Compartilhar minha posição'}</button><button class="btn ghost" data-act="sim-arrive">Simular chegada (teste)</button></div>
+   <p class="note">${S.pos?'':'Sem a sua posição o mapa não mostra distâncias. '}Nesta página o navegador pode bloquear o GPS: se isso acontecer, cole as suas coordenadas. ${REAL_MAP?'':'As distâncias são reais; ruas e bairros do mapa são ilustração.'}</p></div>
+  <section class="sec"><div class="sec-h"><h2>Missões com local</h2></div>
+   ${rows.length?rows.map(({m,d})=>`<button type="button" class="row rowbtn" data-act="msel" data-id="${m.id}">${dot(BL[mState(m)])}<span class="nm">${esc(m.title)}<br><small>${esc(m.loc.name)}</small></span>${d==null?'':`<span class="dist">${fmtDist(d)}</span>`}</button>`).join(''):`<div class="empty">${her?'Nenhuma missão com local ainda. Informe o local ao criar uma missão ou toque em "Definir local" numa missão existente.':'Ela ainda não definiu locais para as missões.'}</div>`}
+   ${noLoc?`<p class="note">${noLoc} missão${noLoc>1?'ões':''} em andamento sem local.</p>`:''}${secN?`<p class="note">${secN} missão${secN>1?'ões':''} surpresa: aparece${secN>1?'m':''} no mapa quando você chegar perto.</p>`:''}</section>${histHtml()}</section>`;
+}
+
+/* ---------- Ações ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;
+  const a=t.dataset.act,id=t.dataset.id,v=t.dataset.v;
+  if(a==='close-bg'&&e.target!==t)return;
+  const mm=S.missions.find(x=>x.id===id);
+  switch(a){
+    case 'tab':ui.tab=v;ui.confirm=null;render();window.scrollTo(0,0);break;
+    case 'as':S.posBy=S.posBy||{};S.posBy[S.me]=S.pos||null;S.me=v;S.pos=S.posBy[v]||null;ui.mapSel=null;save();render();tick();break;
+    case 'rank':ui.rank=v;render();break;
+    case 'board':ui.board=v;render();break;
+    case 'more':ui.more=v;ui.confirm=null;render();break;
+    case 'cancel':ui.confirm=null;render();break;
+    case 'close':case 'close-bg':ui.sheet=null;render();break;
+    case 'dismiss':ui.overlay=null;render();break;
+    case 'new-mission':openSheet({kind:'mission'});break;
+    case 'tip':openSheet({kind:'tip'});break;
+    case 'new-vault':openSheet({kind:'vault'});break;
+    case 'deposit':openSheet({kind:'deposit',id});break;
+    case 'accept':openSheet({kind:'accept',id});break;
+    case 'new-reward':openSheet({kind:'reward'});break;
+    case 'submit':openSheet({kind:'submit',id});break;
+    case 'review':openSheet({kind:'review',id});break;
+    case 'save-mission':{
+      const her=S.me==='her',err=$('#err');
+      const type=$('#f-type').value,title=$('#f-title').value.trim();
+      const mtype=type==='penalty'?'penalty':'mission',kind=type==='duo'?'duo':'solo',noPts=type==='penalty'||type==='ask';
+      const fh=(her&&mtype==='mission'&&$('#f-flash'))?$('#f-flash').value:'',flash=!!fh;
+      const late=flash?'wasted':type==='ask'?'none':(her?$('#f-late').value:'star');
+      const pct=her?Math.min(90,Math.max(10,parseInt($('#f-pct').value,10)||50)):50;
+      const base=noPts?0:(parseInt($('#f-pts').value,10)||0),need=base*(flash?2:1);
+      const left=S.limit-stats().alloc;
+      let due=$('#f-due').value,dueAt=null;
+      if(!title){err.textContent=her?'Escreva o que ele precisa fazer.':'Escreva a sua proposta.';break}
+      if(flash){dueAt=Date.now()+parseInt(fh,10)*36e5;due=dstr(new Date(dueAt))}
+      else if(!due||due<today()){err.textContent='Escolha um prazo a partir de hoje.';break}
+      if(!noPts&&base<1){err.textContent='Dê pelo menos 1 ponto.';break}
+      if(her&&need>left){err.textContent=`Só restam ${left} pts nesta semana${flash?' (relâmpago vale em dobro)':''}.`;break}
+      const lc=readLoc();
+      if(lc.error){err.textContent=lc.error;break}
+      const secret=her&&!!($('#f-secret')&&$('#f-secret').checked);
+      if(secret&&!lc.loc){err.textContent='A missão surpresa precisa de um local.';break}
+      const o={id:uid(),type:mtype,kind,title,points:base,due,late,pct,status:her?'open':'proposed',week:weekStart(today()),created:today(),by:S.me,loc:lc.loc};
+      if(type==='ask')o.for='her';
+      if(flash){o.flash=true;o.dueAt=dueAt}
+      if(secret)o.secret=true;
+      const rp=(her&&!flash&&$('#f-repeat'))?$('#f-repeat').value:'';
+      if(rp)o.repeat=rp;
+      S.missions.push(o);
+      save();ui.sheet=null;render();showToast(her?'Missão criada':'Proposta enviada');break;
+    }
+    case 'accept-ok':{
+      if(!mm)break;
+      const err=$('#err'),ask=doer(mm)==='her',due=$('#f-due').value;
+      if(!due||due<today()){err.textContent='Escolha um prazo a partir de hoje.';break}
+      if(!ask){
+        const pts=parseInt($('#f-pts').value,10)||0,left=S.limit-stats().alloc;
+        if(pts<1){err.textContent='Dê pelo menos 1 ponto.';break}
+        if(pts>left){err.textContent=`Só restam ${left} pts nesta semana.`;break}
+        mm.points=pts;mm.late=$('#f-late').value;mm.pct=Math.min(90,Math.max(10,parseInt($('#f-pct').value,10)||50));
+      }
+      mm.due=due;mm.week=weekStart(today());mm.status='open';
+      save();ui.sheet=null;render();showToast('Proposta aceita');break;
+    }
+    case 'decline':if(mm){mm.status='declined';save();render();showToast('Proposta recusada')}break;
+    case 'save-tip':{
+      const pts=parseInt($('#t-pts').value,10)||0,left=S.limit-stats().alloc;
+      if(pts<1){$('#err').textContent='Dê pelo menos 1 ponto.';break}
+      if(pts>left){$('#err').textContent=`Só restam ${left} pts nesta semana.`;break}
+      S.bonuses=S.bonuses||[];
+      S.bonuses.push({id:uid(),kind:'tip',pts,msg:$('#t-msg').value.trim(),date:today(),week:weekStart(today()),seen:false});
+      save();ui.sheet=null;render();showToast('Bônus enviado');break;
+    }
+    case 'save-vault':{
+      const title=$('#v-title').value.trim(),goal=parseInt($('#v-goal').value,10)||0;
+      if(!title){$('#err').textContent='Dê um nome ao cofre.';break}
+      if(goal<10){$('#err').textContent='A meta precisa ser de pelo menos 10 pontos.';break}
+      S.vaults=S.vaults||[];S.vaults.push({id:uid(),title,goal,saved:0,created:today()});
+      save();ui.sheet=null;ui.more='vault';render();showToast('Cofre criado');break;
+    }
+    case 'dep-ok':{
+      const v=(S.vaults||[]).find(x=>x.id===id);if(!v)break;
+      const n=parseInt($('#d-amt').value,10)||0,bal=stats().balance;
+      if(n<1){$('#err').textContent='Informe pelo menos 1 ponto.';break}
+      if(n>bal){$('#err').textContent='Seu saldo é de '+bal+' pts.';break}
+      if(n>v.goal-v.saved){$('#err').textContent='O cofre só precisa de mais '+(v.goal-v.saved)+' pts.';break}
+      v.saved+=n;
+      if(v.saved>=v.goal){v.doneAt=today();ui.overlay={kind:'passed',head:'Cofre cheio',text:v.title,pts:0}}
+      checkAch();save();ui.sheet=null;render();break;
+    }
+    case 'vdone':{const v=(S.vaults||[]).find(x=>x.id===id);if(v){v.delivered=true;save();render()}break}
+    case 'vdel':ui.confirm='vdel:'+id;render();break;
+    case 'vdel-ok':S.vaults=(S.vaults||[]).filter(x=>x.id!==id);ui.confirm=null;save();render();showToast('Cofre removido, pontos devolvidos');break;
+    case 'save-reward':{
+      const title=$('#r-title').value.trim(),cost=parseInt($('#r-cost').value,10)||0;
+      if(!title){$('#err').textContent='Dê um nome ao prêmio.';break}
+      if(cost<1){$('#err').textContent='O custo precisa ser de pelo menos 1 ponto.';break}
+      S.rewards.push({id:uid(),title,cost,claimed:false});
+      save();ui.sheet=null;render();showToast('Prêmio cadastrado');break;
+    }
+    case 'send-submit':
+      if(!mm)break;
+      mm.status='pending';mm.note=$('#note').value.trim();mm.photo=ui.photo||null;
+      mm.lateSubmit=isOverdue(mm);mm.submittedAt=today();delete mm.rejectNote;
+      save();ui.sheet=null;render();showToast('Enviada para aprovação');break;
+    case 'approve':
+      if(!mm)break;
+      mm.awarded=(mm.type==='penalty'||doer(mm)==='her')?0:eff2(mm);mm.status='approved';mm.doneAt=today();mm.doneWeek=weekStart(today());
+      spawnNext(mm);checkAch();
+      save();ui.sheet=null;ui.overlay={kind:'passed',text:mm.title,pts:mm.awarded};render();break;
+    case 'reject':
+      if(!mm)break;
+      mm.status='rejected';mm.wasRejected=true;mm.rejectNote=$('#rej').value.trim();delete mm.arrivedAt;delete mm.autoArrived;
+      save();ui.sheet=null;render();showToast('Missão devolvida');break;
+    case 'del':ui.confirm='del:'+id;render();break;
+    case 'del-ok':S.missions=S.missions.filter(x=>x.id!==id);ui.confirm=null;save();render();break;
+    case 'rdel':ui.confirm='rdel:'+id;render();break;
+    case 'rdel-ok':S.rewards=S.rewards.filter(x=>x.id!==id);ui.confirm=null;save();render();break;
+    case 'claim':{
+      const r=S.rewards.find(x=>x.id===id);if(!r||r.claimed||stats().balance<r.cost)break;
+      r.claimed=true;r.claimedAt=today();save();render();showToast('Prêmio resgatado');break;
+    }
+    case 'save-settings':{
+      S.couple.nick=($('#s-nick').value.trim()||'Nosso casal');
+      S.names.him=($('#s-him').value.trim()||'Ele');S.names.her=($('#s-her').value.trim()||'Ela');
+      S.limit=Math.min(2000,Math.max(10,parseInt($('#s-limit').value,10)||200));
+      save();render();showToast('Ajustes salvos');break;
+    }
+    case 'copy':
+      (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(S.couple.code):Promise.reject())
+        .then(()=>showToast('Código copiado')).catch(()=>showToast('Toque no código para selecionar e copiar'));break;
+    case 'link-sim':S.couple.linked=true;save();render();break;
+    case 'zoom-in':mapApi.zoom(1.5);break;
+    case 'zoom-out':mapApi.zoom(1/1.5);break;
+    case 'center':
+      if(!S.pos){showToast('Defina a sua posição primeiro');break}
+      mapApi.center();break;
+    case 'fit':mapApi.fit();break;
+    case 'msel':{
+      if(!mm||!mm.loc)break;
+      ui.mapSel=mm.id;mapApi.focus(mm);
+      render();{const h=$('#map-host');if(h)h.scrollIntoView({block:'center'})}break;
+    }
+    case 'gps':tryGps().then(ok=>{if(ok){if(!checkArrival())render()}else openSheet({kind:'pos'})});break;
+    case 'pos-sheet':openSheet({kind:'pos'});break;
+    case 'pos-clear':S.pos=null;S.posBy=S.posBy||{};S.posBy[S.me]=null;ORG={lat:DEF.lat,lng:DEF.lng};mv.cx=0;mv.cy=0;save();render();break;
+    case 'save-pos':{
+      const p=parseGeo($('#f-mypos').value);
+      if(!p){$('#err').textContent='Não entendi as coordenadas. Cole algo como -23.0903, -47.2181 ou o link completo do Google Maps.';break}
+      setPos(p,'manual');ui.sheet=null;
+      if(!checkArrival()){render();showToast('Posição definida')}break;
+    }
+    case 'loc':openSheet({kind:'loc',id});break;
+    case 'hist':ui.mapHist=(ui.mapHist===false);render();break;
+    case 'share':
+      S.share=S.share||{};S.share[S.me]=!S.share[S.me];save();render();
+      showToast(S.share[S.me]?'Seu par agora vê a sua posição':'Compartilhamento desligado');break;
+    case 'notif':
+      if(!('Notification' in window)){showToast('Este navegador não oferece avisos');break}
+      Notification.requestPermission().then(r=>{showToast(r==='granted'?'Avisos ligados':'Avisos não permitidos');render()}).catch(()=>showToast('Não foi possível pedir a permissão'));break;
+    case 'rmode':ui.routeMode=v;render();break;
+    case 'watch':toggleWatch();break;
+    case 'arrive':{
+      if(!mm||!mm.loc)break;
+      if(!S.pos){showToast('Defina a sua posição primeiro');break}
+      const d=hav(S.pos,mm.loc);
+      if(d>ARRIVE_M){showToast('Você está a '+fmtDist(d)+' do local');break}
+      if(!mm.arrivedAt)arrive(mm,S.pos.src);
+      else ui.overlay={kind:'arrived',id:mm.id,text:mm.title,place:mm.loc.name,pen:mm.type==='penalty'};
+      render();break;
+    }
+    case 'arrive-submit':if(mm){ui.overlay=null;openSheet({kind:'submit',id})}break;
+    case 'sim-arrive':{
+      if(S.me!=='him'){showToast('Só ele faz check-in. Troque para "Ele" no topo.');break}
+      const list=mapMissions().filter(isActive);
+      const m=list.find(x=>!x.arrivedAt)||list[0];
+      if(!m){showToast('Crie uma missão com local primeiro');break}
+      delete m.arrivedAt;
+      setPos({lat:m.loc.lat+.0003,lng:m.loc.lng+.0002,acc:20},'manual');
+      if(!checkArrival())render();break;
+    }
+    case 'save-loc':{
+      if(!mm)break;
+      const lc=readLoc();
+      if(lc.error){$('#err').textContent=lc.error;break}
+      mm.loc=lc.loc;save();ui.sheet=null;render();showToast(lc.loc?'Local salvo':'Local removido');break;
+    }
+    case 'rm-loc':if(mm){delete mm.loc;if(ui.mapSel===mm.id)ui.mapSel=null;save();ui.sheet=null;render();showToast('Local removido')}break;
+    case 'use-pos':{
+      const fill=()=>{const g=$('#f-geo');if(g&&S.pos)g.value=S.pos.lat.toFixed(5)+', '+S.pos.lng.toFixed(5)};
+      if(S.pos&&Date.now()-S.pos.ts<6e5){fill();break}
+      tryGps().then(ok=>{if(ok||S.pos)fill()});break;
+    }
+    case 'unlink':case 'demo':case 'reset':case 'vl-leave':ui.confirm=a;render();break;
+    case 'unlink-ok':S.couple.linked=false;ui.confirm=null;save();render();break;
+    case 'demo-ok':S.missions=S.missions.filter(x=>!x.demo);S.rewards=S.rewards.filter(x=>!x.demo);S.visits=(S.visits||[]).filter(x=>!x.demo);if(S.posBy&&S.posBy.her&&S.posBy.her.demo){S.posBy.her=null;S.share.her=false}ui.confirm=null;save();render();showToast('Exemplos removidos');break;
+    case 'reset-ok':S=seed();S.missions=[];S.rewards=[];S.mapSeeded=true;S.histSeeded=true;S.visits=[];S.posSeeded=true;S.posBy={};S.share={him:false,her:false};ORG={lat:DEF.lat,lng:DEF.lng};ui.mapSel=null;ui.confirm=null;save();render();showToast('Tudo zerado');break;
+  }
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='f-tpl'){
+    const x=TPL[parseInt(t.value,10)];
+    if(x){
+      $('#f-title').value=x.t;if(x.p)$('#f-pts').value=x.p;
+      const ty=$('#f-type'),want=x.ty||'mission';
+      if([...ty.options].some(o=>o.value===want)){ty.value=want;ty.dispatchEvent(new Event('change',{bubbles:true}))}
+    }
+  }
+  if(t.id==='f-type'){
+    const pen=t.value==='penalty';
+    $('#pts-wrap').hidden=pen||t.value==='ask';
+    const fw=$('#flash-wrap');if(fw)fw.hidden=pen;
+    const lb=$('#lbl-place'),pl=$('#f-place');
+    if(lb)lb.textContent=pen?'Lugar onde ela quer ir':'Local (opcional)';
+    if(pl)pl.placeholder=pen?'Ex.: sorveteria da praça':'Ex.: padaria da esquina';
+  }
+  if(t.id==='f-late'){$('#pct-wrap').hidden=t.value!=='reduced'}
+  if(t.id==='f-photo'&&t.files&&t.files[0]){
+    readPhoto(t.files[0]).then(d=>{ui.photo=d;const p=$('#preview');p.src=d;p.hidden=false})
+      .catch(()=>showToast('Não consegui ler essa foto. Tente outra.'));
+  }
+});
+
+tick();render();
+setInterval(tick,60000);
+</script>
+<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+/* Vice Love: login, vínculo do casal e sincronização entre os dois celulares via Supabase.
+   Sem URL e chave em config.js, o app continua funcionando só neste aparelho. */
+(function(){
+const C=window.VL_CONFIG||{};
+if(!C.url||!C.key||!window.supabase)return;
+const sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true}});
+const COLL=['missions','rewards','visits','vaults','bonuses'];
+const LOCALK=['me','pos','posBy','share','open','ach','del','metaU','mapSeeded','histSeeded','posSeeded','v'];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const canon=o=>o&&typeof o==='object'?(Array.isArray(o)?'['+o.map(canon).join(',')+']':'{'+Object.keys(o).sort().filter(k=>o[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(o[k])).join(',')+'}'):JSON.stringify(o);
+const lget=(k,d)=>{try{const r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}};
+const lset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let cid=null,role=null,code=null,email=null,last=lget('vl.last',{}),busy=false,again=false,timer=null,chan=null,first=false;
+let upl=new Set(lget('vl.photoUp',[])),fetching=new Set();
+
+/* ----- carimbos e fusão ----- */
+function hash(x){const j=JSON.stringify(x,(k,v)=>(k==='u'||k==='photo')?undefined:v);let h=5381;for(let i=0;i<j.length;i++)h=((h<<5)+h+j.charCodeAt(i))|0;return String(h)}
+function metaOf(s){const m={};for(const k in s){if(COLL.indexOf(k)<0&&LOCALK.indexOf(k)<0)m[k]=s[k]}return m}
+function stamp(){
+  const now=Date.now(),ids={};
+  S.del=S.del||{};
+  COLL.forEach(c=>{S[c]=S[c]||[];S[c].forEach(x=>{ids[x.id]=1;const h=hash(x);if(last[x.id]!==h){x.u=now;last[x.id]=h}})});
+  Object.keys(last).forEach(id=>{if(id!=='__meta'&&!ids[id]){S.del[id]=now;delete last[id]}});
+  const mh=hash(metaOf(S));if(last.__meta!==mh){S.metaU=now;last.__meta=mh}
+  lset('vl.last',last);
+}
+function rebase(){last={};COLL.forEach(c=>(S[c]||[]).forEach(x=>{last[x.id]=hash(x)}));last.__meta=hash(metaOf(S));lset('vl.last',last)}
+const uni=(a,b)=>[...new Set([...(a||[]),...(b||[])])].sort().slice(-400);
+function merge(L,R){
+  const o=clone(Object.assign({},L,{missions:[],rewards:[],visits:[],vaults:[],bonuses:[]}));
+  o.del=Object.assign({},R.del||{},L.del||{});
+  const cut=Date.now()-30*864e5;Object.keys(o.del).forEach(k=>{if(o.del[k]<cut)delete o.del[k]});
+  COLL.forEach(c=>{
+    const m=new Map(),lm=new Map();
+    (L[c]||[]).forEach(x=>lm.set(x.id,x));
+    (R[c]||[]).forEach(x=>m.set(x.id,x));
+    (L[c]||[]).forEach(x=>{const p=m.get(x.id);if(!p||(x.u||0)>(p.u||0))m.set(x.id,x)});
+    o[c]=[...m.values()].filter(x=>!(o.del[x.id]&&o.del[x.id]>=(x.u||0))).map(x=>{
+      const y=clone(x),l=lm.get(y.id);if(!y.photo&&l&&l.photo)y.photo=l.photo;return y});
+  });
+  o.posBy=Object.assign({},R.posBy||{});if(L.posBy&&L.posBy[role]!==undefined)o.posBy[role]=L.posBy[role];
+  o.share=Object.assign({},R.share||{});if(L.share&&L.share[role]!==undefined)o.share[role]=L.share[role];
+  o.open={him:uni(L.open&&L.open.him,R.open&&R.open.him),her:uni(L.open&&L.open.her,R.open&&R.open.her)};
+  o.ach=Object.assign({},R.ach||{},L.ach||{});
+  Object.keys(metaOf(o)).forEach(k=>delete o[k]);
+  Object.assign(o,clone((R.metaU||0)>(L.metaU||0)?metaOf(R):metaOf(L)));
+  o.metaU=Math.max(L.metaU||0,R.metaU||0);
+  o.best=Math.max(L.best||0,R.best||0);
+  o.me=L.me;o.pos=L.pos;o.mapSeeded=o.histSeeded=o.posSeeded=true;
+  return o;
+}
+function replaceS(n){Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,n)}
+function blank(){
+  const b=seed();b.missions=[];b.rewards=[];b.visits=[];b.posBy={};b.share={him:false,her:false};
+  b.mapSeeded=b.histSeeded=b.posSeeded=true;b.me=role||'him';b.pos=null;
+  replaceS(b);rebase();
+}
+async function strip(){
+  const o={};for(const k in S){if(k==='me'||k==='pos')continue;o[k]=S[k]}
+  for(const m of S.missions){
+    if(!m.photo)continue;
+    const key=m.id+':'+m.photo.length;
+    if(!upl.has(key)){
+      const r=await sb.from('photos').upsert({couple_id:cid,id:m.id,data:m.photo});
+      if(r.error)throw r.error;
+      upl.add(key);lset('vl.photoUp',[...upl]);
+    }
+  }
+  o.missions=S.missions.map(m=>{if(!m.photo)return m;const c=Object.assign({},m);delete c.photo;c.hasPhoto=true;return c});
+  return o;
+}
+function fetchPhotos(){
+  S.missions.forEach(m=>{
+    if(!m.hasPhoto||m.photo||fetching.has(m.id))return;
+    fetching.add(m.id);
+    sb.from('photos').select('data').eq('couple_id',cid).eq('id',m.id).maybeSingle().then(r=>{
+      fetching.delete(m.id);
+      const x=S.missions.find(y=>y.id===m.id);
+      if(r.data&&x){x.photo=r.data.data;store.save(S);redraw()}
+    },()=>fetching.delete(m.id));
+  });
+}
+function redraw(){if(ui.sheet)ui.dirty=true;else render()}
+function diffNotify(before){
+  if(first)return;
+  S.missions.forEach(m=>{
+    const b=before[m.id];
+    if(role==='him'){
+      if(b===undefined&&m.status==='open'&&m.by!=='him')notify('Nova missão',tt(m));
+      else if(b&&b!==m.status&&m.status==='approved')notify('Missão aprovada','+'+m.awarded+' pts: '+m.title);
+      else if(b&&b!==m.status&&m.status==='rejected')notify('Missão recusada',m.title+(m.rejectNote?': '+m.rejectNote:''));
+      else if(b==='proposed'&&m.status==='open')notify('Proposta aceita',m.title);
+    }else{
+      if(b!=='pending'&&m.status==='pending')notify('Missão enviada para aprovação',m.title);
+      if(b===undefined&&m.status==='proposed')notify('Nova proposta dele',m.title);
+    }
+  });
+}
+function setStatus(t){if(window.VL_SYNC){VL_SYNC.status=t;if(ui.tab==='more'&&(ui.more||'ach')==='set')redraw()}}
+
+/* ----- sincronização ----- */
+function schedule(){clearTimeout(timer);timer=setTimeout(sync,800)}
+window.vlChanged=()=>{if(cid){if(S.me!==role)S.me=role;schedule()}};
+async function sync(){
+  if(!cid)return;
+  if(busy){again=true;return}
+  busy=true;
+  try{
+    for(let i=0;i<4;i++){
+      stamp();
+      const r=await sb.from('couple_state').select('state,updated_at').eq('couple_id',cid).single();
+      if(r.error)throw r.error;
+      const before={};S.missions.forEach(m=>{before[m.id]=m.status});
+      const was=canon(S);
+      replaceS(merge(S,r.data.state||{}));
+      rebase();
+      if(canon(S)!==was){store.save(S);diffNotify(before);redraw()}
+      fetchPhotos();
+      const out=await strip();
+      if(canon(out)===canon(r.data.state||{})){setStatus('em dia, '+hhmm(Date.now()));break}
+      const u=await sb.from('couple_state').update({state:out}).eq('couple_id',cid).eq('updated_at',r.data.updated_at).select('updated_at');
+      if(u.error)throw u.error;
+      if(u.data&&u.data.length){store.save(S);setStatus('enviado, '+hhmm(Date.now()));break}
+    }
+  }catch(e){setStatus('sem conexão ou erro: '+(e&&e.message||e))}
+  finally{busy=false;first=false;if(again){again=false;schedule()}}
+}
+function listen(){
+  try{
+    chan=sb.channel('vl-'+cid).on('postgres_changes',{event:'UPDATE',schema:'public',table:'couple_state',filter:'couple_id=eq.'+cid},()=>sync()).subscribe();
+  }catch(e){}
+  setInterval(sync,C.poll||30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+  window.addEventListener('online',sync);
+  setInterval(()=>{if(ui.dirty&&!ui.sheet){ui.dirty=false;render()}},2000);
+}
+
+/* ----- entrada ----- */
+function gate(h){
+  let g=document.getElementById('vl-gate');
+  if(!g){g=document.createElement('div');g.id='vl-gate';g.style.cssText='position:fixed;inset:0;z-index:200;overflow:auto;background:#12062a;padding:24px max(16px,env(safe-area-inset-left,0px))';document.body.appendChild(g)}
+  g.innerHTML='<div style="max-width:420px;margin:0 auto;display:grid;gap:14px"><div class="brand">Vice Love</div>'+h+'<p class="err" id="g-msg" role="alert"></p></div>';
+}
+const msg=t=>{const m=document.getElementById('g-msg');if(m)m.textContent=t};
+const ptErr=e=>{const t=(e&&e.message)||String(e);
+  if(/Invalid login/i.test(t))return 'E-mail ou senha incorretos.';
+  if(/already registered/i.test(t))return 'Este e-mail já tem conta. Toque em Entrar.';
+  if(/at least 6/i.test(t)||/weak/i.test(t))return 'A senha precisa ter pelo menos 6 caracteres.';
+  if(/not confirmed/i.test(t))return 'Confirme o e-mail pelo link que o Supabase enviou, ou desligue a confirmação no painel.';
+  if(/Failed to fetch|NetworkError/i.test(t))return 'Sem internet. Tente de novo.';
+  return t};
+function authScreen(){
+  gate(`<div class="panel"><h3>Entrar</h3>
+  <div class="f"><label for="g-email">E-mail</label><input id="g-email" type="email" autocomplete="email" inputmode="email"></div>
+  <div class="f"><label for="g-pass">Senha</label><input id="g-pass" type="password" autocomplete="current-password" minlength="6"></div>
+  <div class="acts"><button class="btn pri" data-g="in">Entrar</button><button class="btn" data-g="up">Criar conta</button></div></div>
+  <p class="note">Cada um cria a sua conta, no seu celular. Depois vocês se ligam pelo código do casal.</p>`);
+}
+function coupleScreen(){
+  gate(`<div class="panel"><h3>Criar o casal</h3>
+  <div class="f"><label for="g-role">Eu sou</label><select id="g-role"><option value="him">Ele, quem faz as missões</option><option value="her">Ela, quem cria as missões</option></select></div>
+  <button class="btn pri" data-g="create">Criar casal e gerar código</button>
+  <p class="note">Os dados de teste deste aparelho são apagados.</p></div>
+  <div class="panel"><h3>Entrar com o código do par</h3>
+  <div class="f"><label for="g-code">Código</label><input id="g-code" autocapitalize="characters" autocomplete="off" placeholder="VICE-XXXXXX"></div>
+  <button class="btn" data-g="join">Entrar no casal</button></div>
+  <button class="btn ghost" data-g="out">Sair da conta</button>`);
+}
+async function enter(c,r,cd,isNew){
+  cid=c;role=r;code=cd;first=true;
+  lset('vl.link',{cid,role,code,email});
+  window.VL_SYNC={role,code,email,status:'conectando...'};
+  S.me=role;S.pos=(S.posBy||{})[role]||null;
+  document.getElementById('vl-gate')&&document.getElementById('vl-gate').remove();
+  render();
+  await sync();
+  listen();
+  render();
+}
+async function start(){
+  gate('<p class="note">Carregando...</p>');
+  let s;
+  try{s=(await sb.auth.getSession()).data.session}catch(e){s=null}
+  if(!s)return authScreen();
+  email=s.user.email;
+  const r=await sb.from('members').select('couple_id,role,couples(code)').eq('user_id',s.user.id).maybeSingle();
+  if(r.error){
+    const l=lget('vl.link',null);
+    if(l&&l.cid){email=l.email;return enter(l.cid,l.role,l.code,false)}
+    return gate('<p class="err">Não consegui conectar: '+esc(ptErr(r.error))+'</p><button class="btn pri" onclick="location.reload()">Tentar de novo</button>');
+  }
+  if(!r.data)return coupleScreen();
+  enter(r.data.couple_id,r.data.role,r.data.couples.code,false);
+}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-g],[data-vl]');if(!t)return;
+  const g=t.dataset.g,v=t.dataset.vl,val=id=>(document.getElementById(id)||{value:''}).value.trim();
+  try{
+    if(g==='in'||g==='up'){
+      const em=val('g-email'),pw=document.getElementById('g-pass').value;
+      if(!em||!pw){msg('Preencha e-mail e senha.');return}
+      msg('Aguarde...');
+      const r=g==='in'?await sb.auth.signInWithPassword({email:em,password:pw}):await sb.auth.signUp({email:em,password:pw});
+      if(r.error){msg(ptErr(r.error));return}
+      if(!r.data.session){msg('Conta criada. Confirme o e-mail pelo link enviado e depois toque em Entrar.');return}
+      start();
+    }else if(g==='create'){
+      msg('Criando...');
+      const rl=val('g-role');role=rl;
+      const r=await sb.rpc('create_couple',{p_role:rl});
+      if(r.error){msg(ptErr(r.error));return}
+      blank();S.me=rl;S.couple.code=r.data.code;rebase();
+      enter(r.data.id,r.data.role,r.data.code,true);
+    }else if(g==='join'){
+      const cd=val('g-code').toUpperCase();
+      if(!cd){msg('Digite o código do par.');return}
+      msg('Entrando...');
+      const r=await sb.rpc('join_couple',{p_code:cd});
+      if(r.error){msg(ptErr(r.error));return}
+      role=r.data.role;blank();S.me=role;
+      enter(r.data.id,r.data.role,r.data.code,true);
+    }else if(g==='out'||v==='out'){
+      await sb.auth.signOut();location.reload();
+    }else if(v==='sync'){
+      setStatus('sincronizando...');sync();
+    }else if(v==='leave-ok'){
+      const r=await sb.rpc('leave_couple');
+      if(r.error){showToast(ptErr(r.error));return}
+      try{localStorage.removeItem('vl.link');localStorage.removeItem('vl.last')}catch(x){}
+      location.reload();
+    }
+  }catch(x){msg(ptErr(x));showToast(ptErr(x))}
+});
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&cid)location.reload()});
+start();
+window.__vl={merge,stamp,canon};
+})();
+
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+</body></html>
