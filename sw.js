@@ -1,7 +1,7 @@
 /* Vice Love: guarda a casca do app para abrir rápido e funcionar sem internet.
    O mapa e a fonte precisam de internet; o resto do app usa os dados do aparelho.
    Também recebe avisos push (enviados pela função "notify" do Supabase) com o app fechado. */
-const CACHE='vicelove-v4';
+const CACHE='vicelove-v5';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));

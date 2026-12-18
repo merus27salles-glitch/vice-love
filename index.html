@@ -485,13 +485,20 @@ function card(m){
   ${m.rejectNote&&m.status==='rejected'?`<div class="note">Motivo: ${esc(m.rejectNote)}</div>`:''}
   ${acts?`<div class="acts">${acts}</div>`:''}</article>`;
 }
+function invitePanel(){
+  const v=window.VL_SYNC;if(!v||v.partner)return '';
+  return `<section class="panel"><div class="sec-h"><h3>Convide seu par</h3></div>
+  <div class="note">Seu par ainda não entrou. Mande o código ou o link.</div><div class="code">${esc(v.code)}</div>
+  <div class="acts"><a class="btn pri" href="https://wa.me/?text=${encodeURIComponent(v.text||'')}" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+  <button class="btn" data-vl="share">Compartilhar link</button><button class="btn" data-vl="copy-code">Copiar código</button></div></section>`;
+}
 function missionsView(st){
   const her=S.me==='her';
   const act=S.missions.filter(isActive).sort((a,b)=>a.due.localeCompare(b.due));
   const pend=S.missions.filter(m=>m.status==='pending');
   const prop=S.missions.filter(m=>m.status==='proposed');
   const done=S.missions.filter(m=>m.status==='approved'||m.status==='wasted'||m.status==='declined').sort((a,b)=>(b.doneAt||b.created||'').localeCompare(a.doneAt||a.created||'')).slice(0,8);
-  let h='';
+  let h=invitePanel();
   if(her)h+=`<section class="panel"><div class="sec-h"><h3>Pontos da semana</h3><small>${st.alloc} de ${S.limit} distribuídos</small></div>
     <div class="bar"><i style="width:${Math.min(100,Math.round(st.alloc/S.limit*100))}%"></i></div>
     <div class="acts"><button class="btn pri" data-act="new-mission">Nova missão</button><button class="btn" data-act="tip">Dar bônus</button></div></section>`;
@@ -524,15 +531,25 @@ function rewardsView(st){
 }
 const DIVS=[['Bronze',0],['Prata',500],['Ouro',1500],['Diamante',3000]];
 const divOf=t=>DIVS.reduce((d,[n,v])=>t>=v?n:d,'Bronze');
-const DEMO_RANK=[
-  {n:'Dani e Rafa',w:180,m:620,t:2140,f:1},{n:'Bia e Leo',w:150,m:540,t:1890,f:1},{n:'Mari e Téo',w:90,m:300,t:1210},
-  {n:'Lari e Gui',w:40,m:120,t:560},{n:'Cris e Duda',w:20,m:60,t:210}];
 function rankData(per,board,st){
-  const k=per==='week'?'w':per==='month'?'m':'t';
-  let l=[...DEMO_RANK,{n:S.couple.nick,w:st.weekEarned,m:st.monthEarned,t:st.earned,me:true}];
+  const k=per==='week'?'w':per==='month'?'m':'t',ws=weekStart(today()),mo=today().slice(0,7);
+  const R=window.VL_RANK,myId=R&&R.cid;
+  let l=[];
+  if(R&&R.rows)l=R.rows.filter(r=>r.couple_id!==myId).map(r=>({id:r.couple_id,n:r.nick,w:r.week_start===ws?r.week_pts:0,m:r.month===mo?r.month_pts:0,t:r.total}));
+  l.push({n:S.couple.nick,w:st.weekEarned,m:st.monthEarned,t:st.earned,me:true});
   if(board==='div'){const d=divOf(st.earned);l=l.filter(x=>divOf(x.t)===d)}
-  if(board==='friends')l=l.filter(x=>x.f||x.me);
+  if(board==='friends'){const fr=(R&&R.friends)||[];l=l.filter(x=>x.me||fr.includes(x.id))}
   return {k,list:l.sort((a,b)=>b[k]-a[k])};
+}
+const monthName=k=>{const [y,m]=k.split('-');return new Date(+y,+m-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})};
+function friendsPanel(){
+  const R=window.VL_RANK;if(!window.VL_SYNC)return '';
+  const fr=(R&&R.friends)||[],names=((R&&R.rows)||[]).filter(r=>fr.includes(r.couple_id)).map(r=>esc(r.nick));
+  return `<div class="panel"><h3>Amigos</h3>
+  <div class="note">Código de amigos de vocês: <b>${esc((R&&R.fcode)||'carregando...')}</b>. Quando um casal colocar o código do outro, os dois viram amigos.</div>
+  <div class="f"><label for="fr-code">Código do casal amigo</label><input id="fr-code" autocapitalize="characters" autocomplete="off" placeholder="AMG-XXXXXX"></div>
+  <button class="btn" data-vl="friend-add">Adicionar amigo</button>
+  <div class="note">${names.length?'Amigos: '+names.join(', '):'Nenhum amigo ainda.'}</div></div>`;
 }
 function rankView(st){
   const per=ui.rank==='total'?'total':ui.rank==='month'?'month':'week',bd=ui.board||'all';
@@ -545,11 +562,12 @@ function rankView(st){
   ${sg('rank',per,[['week','Semana'],['month','Mês'],['total','Geral']])}
   ${sg('board',bd,[['all','Todos'],['div','Minha divisão'],['friends','Amigos']])}
   <div class="rank">${list.map((r,i)=>`<div class="row ${r.me?'me':''}"><span class="pos">${i+1}</span>
-  <span class="nm">${esc(r.n)}${r.me?' <span class="tag ok">vocês</span>':' <span class="tag">exemplo</span>'}<br><small>${divOf(r.t)}</small></span><span class="sc">${r[k]}</span></div>`).join('')}</div>
+  <span class="nm">${esc(r.n)}${r.me?' <span class="tag ok">vocês</span>':''}<br><small>${divOf(r.t)}</small></span><span class="sc">${r[k]}</span></div>`).join('')}</div>
   <div class="panel"><div class="sec-h"><h3>Temporada de ${esc(mes)}</h3><small>faltam ${left} dia${left===1?'':'s'}</small></div>
    <div class="note">O 1º lugar do mês ganha o troféu da temporada. Divisão de vocês: <b>${divOf(st.earned)}</b> (Bronze, Prata a partir de 500 pts, Ouro a partir de 1500, Diamante a partir de 3000).</div>
-   <div class="note">${tr.length?tr.map(t=>esc(t.month)).join(', '):'Troféus ganhos: nenhum ainda.'}</div></div>
-  <p class="note">Só o apelido do casal aparece no ranking. Os outros casais e a lista de amigos são exemplos. O ranking real chega quando o app estiver ligado ao Supabase.</p></section>`;
+   <div class="note">${tr.length?'Troféus ganhos: '+tr.map(t=>esc(monthName(t.month))).join(', '):'Troféus ganhos: nenhum ainda.'}</div></div>
+  ${bd==='friends'?friendsPanel():''}
+  <p class="note">${window.VL_SYNC?'Os outros casais veem só o apelido de vocês e os pontos. Nada mais.':'Para ver outros casais de verdade, entre com a sua conta (ligada ao Supabase).'}</p></section>`;
 }
 function moreView(st){
   const subs=[['ach','Conquistas'],['wall','Mural'],['vault','Cofre'],['sum','Resumo'],['set','Ajustes']];
@@ -605,7 +623,7 @@ function sumView(st){
    <div class="row"><span class="nm">Missão perdida</span><span class="sc">${lost}</span></div>
    <div class="row"><span class="nm">Estrelas de procurado</span><span class="sc">${st.stars}</span></div>
    <div class="row"><span class="nm">Sequência</span><span class="sc">${L} d</span></div>
-   <div class="row"><span class="nm">Posição no ranking (exemplo)</span><span class="sc">${pos}º de ${list.length}</span></div>
+   <div class="row"><span class="nm">Posição no ranking da semana</span><span class="sc">${pos}º de ${list.length}</span></div>
    <div class="note">Melhor missão: ${best?esc(best.title)+' (+'+best.awarded+' pts)':'nenhuma ainda nesta semana.'}</div></div>
   <p class="note">No domingo, depois das 19h, o aviso do resumo aparece sozinho se o app estiver aberto. Com o app fechado, depende do Supabase.</p></section>`;
 }
@@ -621,11 +639,11 @@ function settingsView(){
    <div class="f"><label for="s-limit">Pontos que ela pode dar por semana</label><input id="s-limit" type="number" min="10" max="2000" step="10" value="${S.limit}"></div>
    <button class="btn pri" data-act="save-settings">Salvar ajustes</button></div>
   ${window.VL_SYNC?`<div class="panel"><h3>Conta e casal</h3>
-   <div class="note">Conectado como ${esc(VL_SYNC.email||'')} (${VL_SYNC.role==='him'?'ele':'ela'}).</div>
+   <div class="note">Conectado como ${VL_SYNC.username?'@'+esc(VL_SYNC.username)+', ':''}${esc(VL_SYNC.email||'')} (${VL_SYNC.role==='him'?'ele':'ela'}).</div>
    <div class="code">${esc(VL_SYNC.code||'')}</div>
    <div class="note">Código do casal. O par entra com ele na tela inicial.</div>
    <div class="note">Sincronização: ${esc(VL_SYNC.status||'...')}</div>
-   <div class="acts"><button class="btn" data-act="copy">Copiar código</button><a class="btn" href="${wa}" target="_blank" rel="noopener">Convidar pelo WhatsApp</a></div>
+   <div class="acts"><button class="btn" data-vl="copy-code">Copiar código</button><button class="btn" data-vl="share">Compartilhar link</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(VL_SYNC.text||'')}" target="_blank" rel="noopener">Convidar pelo WhatsApp</a></div>
    <div class="acts"><button class="btn ghost" data-vl="sync">Sincronizar agora</button><button class="btn ghost" data-vl="out">Sair da conta</button>
    ${cf('vl-leave')?`<button class="btn bad" data-vl="leave-ok">Confirmar desvincular</button><button class="btn ghost" data-act="cancel">Cancelar</button>`:`<button class="btn ghost" data-act="vl-leave">Desvincular casal</button>`}</div></div>`:`  <div class="panel"><h3>Vincular os dois celulares</h3>
    <div class="code">${esc(c.code)}</div>
@@ -1068,7 +1086,7 @@ document.addEventListener('click',e=>{
   if(a==='close-bg'&&e.target!==t)return;
   const mm=S.missions.find(x=>x.id===id);
   switch(a){
-    case 'tab':ui.tab=v;ui.confirm=null;render();window.scrollTo(0,0);break;
+    case 'tab':ui.tab=v;ui.confirm=null;render();window.scrollTo(0,0);if(v==='rank'&&window.vlRank)window.vlRank();break;
     case 'as':S.posBy=S.posBy||{};S.posBy[S.me]=S.pos||null;S.me=v;S.pos=S.posBy[v]||null;ui.mapSel=null;save();render();tick();break;
     case 'rank':ui.rank=v;render();break;
     case 'board':ui.board=v;render();break;
@@ -1304,6 +1322,8 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const canon=o=>o&&typeof o==='object'?(Array.isArray(o)?'['+o.map(canon).join(',')+']':'{'+Object.keys(o).sort().filter(k=>o[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(o[k])).join(',')+'}'):JSON.stringify(o);
 const lget=(k,d)=>{try{const r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}};
 const lset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const invite=(()=>{try{const c=new URLSearchParams(location.search).get('c');if(c){localStorage.setItem('vl.invite',c.toUpperCase());history.replaceState(null,'',location.pathname)}return localStorage.getItem('vl.invite')||''}catch(e){return ''}})();
+let pending=null,uname='';
 let cid=null,role=null,code=null,email=null,last=lget('vl.last',{}),busy=false,again=false,timer=null,chan=null,first=false;
 let upl=new Set(lget('vl.photoUp',[])),fetching=new Set();
 
@@ -1429,6 +1449,39 @@ function listen(){
   setInterval(()=>{if(ui.dirty&&!ui.sheet){ui.dirty=false;render()}},2000);
 }
 
+/* ----- ranking real ----- */
+let lastRank='',rankAt=0;
+async function pushRank(){
+  const st=stats(),ws=weekStart(today()),mo=today().slice(0,7);
+  const key=[S.couple.nick,ws,st.weekEarned,mo,st.monthEarned,st.earned].join('|');
+  if(key===lastRank&&Date.now()-rankAt<300000)return;
+  const r=await sb.rpc('update_ranking',{p_nick:S.couple.nick||'Casal',p_week:ws,p_week_pts:st.weekEarned,p_month:mo,p_month_pts:st.monthEarned,p_total:st.earned});
+  if(!r.error){lastRank=key;rankAt=Date.now()}
+}
+function trophies(){
+  const R=window.VL_RANK;if(!R||!R.rows)return;
+  const d=new Date(),lm=new Date(d.getFullYear(),d.getMonth()-1,1),key=lm.getFullYear()+'-'+z2(lm.getMonth()+1);
+  S.trophies=S.trophies||[];
+  if(S.trophies.some(t=>t.month===key))return;
+  const pts=r=>r.month===key?r.month_pts:r.prev_month===key?r.prev_pts:0;
+  let best=null;R.rows.forEach(r=>{if(pts(r)>0&&(!best||pts(r)>pts(best)))best=r});
+  if(best&&best.couple_id===cid){S.trophies.push({month:key});save();showToast('Troféu do mês: vocês foram o 1º!')}
+}
+async function fetchRank(){
+  if(!cid)return;
+  try{
+    await pushRank();
+    const a=await sb.from('ranking').select('couple_id,nick,week_start,week_pts,month,month_pts,prev_month,prev_pts,total,fcode');
+    const f=await sb.from('friends').select('friend_id').eq('couple_id',cid);
+    if(a.error)return;
+    const rows=Array.isArray(a.data)?a.data:[],me=rows.find(r=>r.couple_id===cid);
+    window.VL_RANK={rows,friends:(Array.isArray(f.data)?f.data:[]).map(x=>x.friend_id),cid,fcode:me&&me.fcode,at:Date.now()};
+    trophies();
+    if(ui.tab==='rank')redraw();
+  }catch(e){}
+}
+window.vlRank=fetchRank;
+
 /* ----- entrada ----- */
 function gate(h){
   let g=document.getElementById('vl-gate');
@@ -1437,39 +1490,65 @@ function gate(h){
 }
 const msg=t=>{const m=document.getElementById('g-msg');if(m)m.textContent=t};
 const ptErr=e=>{const t=(e&&e.message)||String(e);
-  if(/Invalid login/i.test(t))return 'E-mail ou senha incorretos.';
+  if(/Invalid login/i.test(t))return 'E-mail, usuário ou senha incorretos.';
   if(/already registered/i.test(t))return 'Este e-mail já tem conta. Toque em Entrar.';
   if(/at least 6/i.test(t)||/weak/i.test(t))return 'A senha precisa ter pelo menos 6 caracteres.';
   if(/not confirmed/i.test(t))return 'Confirme o e-mail pelo link que o Supabase enviou, ou desligue a confirmação no painel.';
   if(/Failed to fetch|NetworkError/i.test(t))return 'Sem internet. Tente de novo.';
   return t};
-function authScreen(){
-  gate(`<div class="panel"><h3>Entrar</h3>
-  <div class="f"><label for="g-email">E-mail</label><input id="g-email" type="email" autocomplete="email" inputmode="email"></div>
-  <div class="f"><label for="g-pass">Senha</label><input id="g-pass" type="password" autocomplete="current-password" minlength="6"></div>
-  <div class="acts"><button class="btn pri" data-g="in">Entrar</button><button class="btn" data-g="up">Criar conta</button></div></div>
-  <p class="note">Cada um cria a sua conta, no seu celular. Depois vocês se ligam pelo código do casal.</p>`);
+function authScreen(mode){
+  const up=mode==='up';
+  gate(`${invite?`<div class="panel"><h3>Você recebeu um convite</h3><div class="note">Crie a sua conta ou entre. Depois é só tocar em Entrar no casal.</div></div>`:''}
+  <div class="seg" role="group"><button type="button" class="${up?'':'on'}" data-g="mode-in">Entrar</button><button type="button" class="${up?'on':''}" data-g="mode-up">Criar conta</button></div>
+  <div class="panel">
+  ${up?`<div class="f"><label for="g-user">Nome de usuário</label><input id="g-user" autocomplete="username" autocapitalize="none" maxlength="20" placeholder="ex.: caua_rafa"></div>
+  <div class="f"><label for="g-email">E-mail</label><input id="g-email" type="email" autocomplete="email" inputmode="email"></div>`
+  :`<div class="f"><label for="g-id">E-mail ou nome de usuário</label><input id="g-id" autocomplete="username" autocapitalize="none"></div>`}
+  <div class="f"><label for="g-pass">Senha</label><input id="g-pass" type="password" autocomplete="${up?'new-password':'current-password'}" minlength="6"></div>
+  <button class="btn pri" data-g="${up?'up':'in'}">${up?'Criar conta':'Entrar'}</button></div>
+  <p class="note">${up?'Depois você entra com o e-mail ou com o nome de usuário.':'Cada um usa a própria conta, no próprio celular.'}</p>`);
 }
 function coupleScreen(){
-  gate(`<div class="panel"><h3>Criar o casal</h3>
+  const jn=`<div class="panel"><h3>${invite?'Entrar no casal do convite':'Já tenho um código'}</h3>
+  <div class="f"><label for="g-code">Código do casal</label><input id="g-code" autocapitalize="characters" autocomplete="off" placeholder="VICE-XXXXXX" value="${esc(invite)}"></div>
+  <button class="btn ${invite?'pri':''}" data-g="join">Entrar no casal</button></div>`;
+  const cr=`<div class="panel"><h3>${invite?'Ou criar um casal novo':'Ainda não tenho código'}</h3>
   <div class="f"><label for="g-role">Eu sou</label><select id="g-role"><option value="him">Ele, quem faz as missões</option><option value="her">Ela, quem cria as missões</option></select></div>
-  <button class="btn pri" data-g="create">Criar casal e gerar código</button>
-  <p class="note">Os dados de teste deste aparelho são apagados.</p></div>
-  <div class="panel"><h3>Entrar com o código do par</h3>
-  <div class="f"><label for="g-code">Código</label><input id="g-code" autocapitalize="characters" autocomplete="off" placeholder="VICE-XXXXXX"></div>
-  <button class="btn" data-g="join">Entrar no casal</button></div>
-  <button class="btn ghost" data-g="out">Sair da conta</button>`);
+  <button class="btn ${invite?'':'pri'}" data-g="create">Criar casal e gerar código</button>
+  <p class="note">Depois de criar, você recebe o código e o link para mandar ao seu par. Os dados de teste deste aparelho são apagados.</p></div>`;
+  gate(`<p class="note">Escolha uma opção:</p>${invite?jn+cr:cr+jn}<button class="btn ghost" data-g="out">Sair da conta</button>`);
+}
+const invLink=()=>location.origin+location.pathname+'?c='+code;
+const invText=()=>'Entra no nosso Vice Love! Abra o link e toque em Entrar no casal: '+invLink()+' (código '+code+')';
+function createdScreen(){
+  gate(`<div class="panel"><h3>Casal criado</h3>
+  <div class="note">Mande o convite para o seu par. Ele(a) cria a conta e entra com o código ou pelo link.</div>
+  <div class="code">${esc(code)}</div>
+  <div class="acts"><a class="btn pri" href="https://wa.me/?text=${encodeURIComponent(invText())}" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+  <button class="btn" data-vl="share">Compartilhar link</button>
+  <button class="btn" data-vl="copy-code">Copiar código</button></div></div>
+  <button class="btn pri" data-g="go">Continuar para o app</button>
+  <p class="note">Você pode ver o código de novo em Mais, Ajustes, ou no aviso Convide seu par na tela de Missões.</p>`);
+}
+async function checkPartner(){
+  if(!cid||(window.VL_SYNC&&VL_SYNC.partner))return;
+  try{const r=await sb.from('members').select('role').eq('couple_id',cid);
+    const n=Array.isArray(r.data)?r.data.length:(r.data?1:0);
+    if(window.VL_SYNC&&n>=2){VL_SYNC.partner=true;render()}}catch(e){}
 }
 async function enter(c,r,cd,isNew){
   cid=c;role=r;code=cd;first=true;
   lset('vl.link',{cid,role,code,email});
-  window.VL_SYNC={role,code,email,status:'conectando...'};
+  window.VL_SYNC={role,code,email,username:uname,status:'conectando...',link:'',partner:false};
+  VL_SYNC.link=invLink();VL_SYNC.text=invText();
   S.me=role;S.pos=(S.posBy||{})[role]||null;
   document.getElementById('vl-gate')&&document.getElementById('vl-gate').remove();
   render();
   await sync();
   listen();
   if(window.vlAuto)window.vlAuto();
+  checkPartner();setInterval(checkPartner,20000);
+  fetchRank();setInterval(fetchRank,60000);
   render();
 }
 async function start(){
@@ -1478,6 +1557,7 @@ async function start(){
   try{s=(await sb.auth.getSession()).data.session}catch(e){s=null}
   if(!s)return authScreen();
   email=s.user.email;
+  try{const pr=await sb.from('profiles').select('username').eq('user_id',s.user.id).maybeSingle();uname=pr.data&&pr.data.username||''}catch(e){}
   const r=await sb.from('members').select('couple_id,role,couples(code)').eq('user_id',s.user.id).maybeSingle();
   if(r.error){
     const l=lget('vl.link',null);
@@ -1491,11 +1571,29 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-g],[data-vl]');if(!t)return;
   const g=t.dataset.g,v=t.dataset.vl,val=id=>(document.getElementById(id)||{value:''}).value.trim();
   try{
-    if(g==='in'||g==='up'){
-      const em=val('g-email'),pw=document.getElementById('g-pass').value;
+    if(g==='mode-in'||g==='mode-up'){authScreen(g==='mode-up'?'up':'in')}
+    else if(g==='in'){
+      let id=val('g-id'),pw=document.getElementById('g-pass').value;
+      if(!id||!pw){msg('Preencha e-mail ou usuário e a senha.');return}
+      msg('Aguarde...');
+      if(id.indexOf('@')<0){
+        const r0=await sb.rpc('email_for_username',{p_username:id});
+        if(r0.error){msg(ptErr(r0.error));return}
+        if(!r0.data){msg('Usuário não encontrado.');return}
+        id=r0.data;
+      }
+      const r=await sb.auth.signInWithPassword({email:id,password:pw});
+      if(r.error){msg(ptErr(r.error));return}
+      start();
+    }else if(g==='up'){
+      const un=val('g-user'),em=val('g-email'),pw=document.getElementById('g-pass').value;
+      if(!/^[A-Za-z0-9_.]{3,20}$/.test(un)){msg('Usuário: de 3 a 20 letras, números, ponto ou _ (sem espaço).');return}
       if(!em||!pw){msg('Preencha e-mail e senha.');return}
       msg('Aguarde...');
-      const r=g==='in'?await sb.auth.signInWithPassword({email:em,password:pw}):await sb.auth.signUp({email:em,password:pw});
+      const f=await sb.rpc('username_free',{p_username:un});
+      if(f.error){msg(ptErr(f.error));return}
+      if(f.data===false){msg('Esse nome de usuário já está em uso.');return}
+      const r=await sb.auth.signUp({email:em,password:pw,options:{data:{username:un}}});
       if(r.error){msg(ptErr(r.error));return}
       if(!r.data.session){msg('Conta criada. Confirme o e-mail pelo link enviado e depois toque em Entrar.');return}
       start();
@@ -1505,17 +1603,30 @@ document.addEventListener('click',async e=>{
       const r=await sb.rpc('create_couple',{p_role:rl});
       if(r.error){msg(ptErr(r.error));return}
       blank();S.me=rl;S.couple.code=r.data.code;rebase();
-      enter(r.data.id,r.data.role,r.data.code,true);
+      code=r.data.code;pending=[r.data.id,r.data.role,r.data.code];createdScreen();
+    }else if(g==='go'){
+      if(pending)enter(pending[0],pending[1],pending[2],true);
     }else if(g==='join'){
       const cd=val('g-code').toUpperCase();
       if(!cd){msg('Digite o código do par.');return}
       msg('Entrando...');
       const r=await sb.rpc('join_couple',{p_code:cd});
       if(r.error){msg(ptErr(r.error));return}
-      role=r.data.role;blank();S.me=role;
+      role=r.data.role;try{localStorage.removeItem('vl.invite')}catch(x){}blank();S.me=role;
       enter(r.data.id,r.data.role,r.data.code,true);
     }else if(g==='out'||v==='out'){
       await sb.auth.signOut();location.reload();
+    }else if(v==='copy-code'||v==='copy-link'){
+      const tx=v==='copy-code'?code:invLink();
+      (navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(()=>{typeof showToast==='function'&&showToast('Copiado')}).catch(()=>{typeof showToast==='function'&&showToast('Toque e segure o código para copiar')});
+    }else if(v==='share'){
+      if(navigator.share)navigator.share({title:'Vice Love',text:invText()}).catch(()=>{});
+      else navigator.clipboard&&navigator.clipboard.writeText(invText()).then(()=>{typeof showToast==='function'&&showToast('Convite copiado')});
+    }else if(v==='friend-add'){
+      const c=val('fr-code');if(!c){showToast('Digite o código do casal amigo');return}
+      const r=await sb.rpc('add_friend',{p_code:c});
+      if(r.error){showToast(ptErr(r.error));return}
+      showToast('Agora vocês são amigos de '+r.data);fetchRank();
     }else if(v==='sync'){
       setStatus('sincronizando...');sync();
     }else if(v==='leave-ok'){
