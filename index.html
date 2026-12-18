@@ -1313,8 +1313,19 @@ setTimeout(()=>{if(!window.VL_SYNC&&!(window.VL_CONFIG&&window.VL_CONFIG.url))wi
 /* Vice Love: login, vínculo do casal e sincronização entre os dois celulares via Supabase.
    Sem URL e chave em config.js, o app continua funcionando só neste aparelho. */
 (function(){
-const C=window.VL_CONFIG||{};
-if(!C.url||!C.key||!window.supabase)return;
+const C=window.VL_CONFIG;
+function diag(t){
+  const g=document.createElement('div');
+  g.style.cssText='position:fixed;inset:0;z-index:300;background:#12062a;color:#fdeeff;padding:24px;overflow:auto;font:500 16px/1.5 system-ui,sans-serif';
+  g.innerHTML='<div style="max-width:420px;margin:0 auto"><div style="font:400 30px Bungee,Impact,sans-serif;color:#ff3fa0;margin-bottom:12px">Vice Love</div><p style="color:#ff5266;font-weight:700">Falta ligar ao Supabase</p><p>'+t+'</p><button onclick="location.reload()" style="min-height:44px;border:0;border-radius:12px;padding:0 16px;font-weight:700;background:#ff3fa0;color:#1b0638">Tentar de novo</button></div>';
+  document.body.appendChild(g);
+}
+if(!C){diag('O arquivo <b>config.js</b> não foi encontrado ou não carregou. Confirme que ele está na raiz do repositório, ao lado do index.html.');return}
+if(!C.url&&!C.key)return;
+if(!C.url){diag('No <b>config.js</b>, o campo <b>url</b> está vazio.');return}
+if(!C.key||!/^(sb_publishable_|eyJ)/.test(C.key)){diag('No <b>config.js</b>, o campo <b>key</b> está vazio ou não parece uma chave do Supabase. Cole a chave que começa com <b>sb_publishable_</b>.');return}
+if(!window.supabase){diag('A biblioteca do Supabase não carregou. Verifique a internet e, no Brave, desative os Shields para este site.');return}
+
 const sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true}});
 const COLL=['missions','rewards','visits','vaults','bonuses'];
 const LOCALK=['me','pos','posBy','share','open','ach','del','metaU','mapSeeded','histSeeded','posSeeded','v'];
