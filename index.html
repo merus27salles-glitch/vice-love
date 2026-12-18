@@ -636,9 +636,9 @@ function settingsView(){
      :`<button class="btn ghost" data-act="link-sim">Simular vínculo</button>`}</div>
    <p class="note">Por enquanto cada celular guarda os próprios dados. A vinculação de verdade, com cada um no seu aparelho, entra quando ligarmos o Supabase.</p></div>`}
   <div class="panel"><h3>Posição e avisos</h3>
-   <div class="acts"><button class="btn ${(S.share&&S.share[S.me])?'good':''}" data-act="share">${(S.share&&S.share[S.me])?'Compartilhando minha posição':'Compartilhar minha posição'}</button>
+   <div class="acts"><button class="btn ${(S.share&&S.share[S.me])?'':'good'}" data-act="share">${(S.share&&S.share[S.me])?'Pausar compartilhamento':'Retomar compartilhamento'}</button>
    <button class="btn" data-act="notif">${('Notification' in window)?(Notification.permission==='granted'?'Avisos ligados neste aparelho':'Ligar avisos neste aparelho'):'Avisos indisponíveis aqui'}</button></div>
-   <p class="note">Seu par só vê a sua posição enquanto o compartilhamento estiver ligado, e você desliga quando quiser. Com o app aberto, o aviso de chegada aparece na hora. Avisos com o app fechado dependem do Supabase.</p></div>
+   <p class="note">A posição é compartilhada com o seu par automaticamente enquanto o app estiver aberto. Você pode pausar quando quiser. Com o app aberto, o aviso de chegada aparece na hora. Avisos com o app fechado dependem do Supabase.</p></div>
   <div class="panel"><h3>Dados</h3>
    <div class="acts">${cf('demo')?`<button class="btn bad" data-act="demo-ok">Confirmar limpeza</button><button class="btn ghost" data-act="cancel">Cancelar</button>`:`<button class="btn ghost" data-act="demo">Limpar exemplos</button>`}
    ${cf('reset')?`<button class="btn bad" data-act="reset-ok">Confirmar zerar tudo</button><button class="btn ghost" data-act="cancel">Cancelar</button>`:`<button class="btn ghost" data-act="reset">Zerar tudo</button>`}</div></div></section>`;
@@ -896,6 +896,27 @@ function toggleWatch(){
     showToast('Pedindo acesso ao GPS');
   }catch(e){showToast('Não foi possível iniciar o GPS')}
 }
+let lastPush=0,lastP=null;
+function startAuto(){
+  if(watchId!=null||!navigator.geolocation)return;
+  try{
+    watchId=navigator.geolocation.watchPosition(p=>{
+      const q={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};
+      const first=!S.pos||ui.gpsDenied,moved=lastP?hav(lastP,q):1e9,persist=first||moved>30||Date.now()-lastPush>90000;
+      ui.watching=true;ui.gpsDenied=false;
+      if(persist){lastP=q;lastPush=Date.now();setPos(q,'gps',!!S.pos)}
+      else S.pos=Object.assign({},q,{src:'gps',ts:Date.now()});
+      if(!checkArrival()){if(first)render();else mapApi.refresh()}
+    },()=>{watchId=null;ui.watching=false;ui.gpsDenied=true;render()},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+  }catch(e){}
+}
+function initShare(){
+  let seen=false;const k='vl.shareInit.'+S.me;
+  try{seen=!!localStorage.getItem(k);localStorage.setItem(k,'1')}catch(e){}
+  S.share=S.share||{};
+  if(!seen){S.share[S.me]=true;save()}
+}
+window.vlAuto=()=>{initShare();startAuto()};
 const mState=m=>m.type==='penalty'&&isActive(m)?'pen':m.status==='approved'?'ok':m.status==='pending'?'wait':m.status==='wasted'?'bad':'open';
 const BL={open:'#ff3fa0',pen:'#ff9d3d',wait:'#2be3ff',ok:'#3be8a4',bad:'#ff5266'};
 const GL={pen:'!',ok:'✓',wait:'…',bad:'×'};
@@ -1029,8 +1050,12 @@ function mapView(st){
   ${sel?`<div class="sec">${card(sel)}<div class="note" id="route-info"></div>${REAL_MAP?`<div class="acts"><button type="button" class="chip ${ui.routeMode!=='foot'?'on':''}" data-act="rmode" data-v="car">De carro</button><button type="button" class="chip ${ui.routeMode==='foot'?'on':''}" data-act="rmode" data-v="foot">A pé</button></div>`:''}<a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${sel.loc.lat},${sel.loc.lng}" target="_blank" rel="noopener">Abrir rota no Google Maps</a>${S.me==='him'&&isActive(sel)?`<button class="btn good" data-act="arrive" data-id="${sel.id}">Cheguei no local</button>`:''}</div>`:''}
   <div class="panel"><div class="sec-h"><h3>Sua posição</h3><small>${posTxt}</small></div>
    ${partnerPos()?`<div class="note">${esc(S.names[other()])} compartilhou a posição ${ago(partnerPos().ts)}${S.pos?', a '+fmtDist(hav(S.pos,partnerPos()))+' de você':''}.</div>`:`<div class="note">${esc(S.names[other()])} não está compartilhando a posição.</div>`}
-   <div class="acts"><button class="btn pri" data-act="gps">Usar GPS</button><button class="btn" data-act="pos-sheet">Informar manualmente</button>${S.pos?'<button class="btn ghost" data-act="pos-clear">Limpar</button>':''}<button class="btn ghost" data-act="watch">${ui.watching?'Parar de acompanhar':'Acompanhar posição'}</button><button class="btn ${(S.share&&S.share[S.me])?'good':'ghost'}" data-act="share">${(S.share&&S.share[S.me])?'Compartilhando minha posição':'Compartilhar minha posição'}</button><button class="btn ghost" data-act="sim-arrive">Simular chegada (teste)</button></div>
-   <p class="note">${S.pos?'':'Sem a sua posição o mapa não mostra distâncias. '}Nesta página o navegador pode bloquear o GPS: se isso acontecer, cole as suas coordenadas. ${REAL_MAP?'':'As distâncias são reais; ruas e bairros do mapa são ilustração.'}</p></div>
+   ${S.pos&&!ui.gpsDenied?`<div class="note">Sua localização é atualizada sozinha${(S.share&&S.share[S.me])?' e compartilhada com '+esc(S.names[other()]):', mas o compartilhamento está pausado'}.</div>`
+     :`<div class="note">${ui.gpsDenied?'O GPS está bloqueado. Libere a localização para este site nas permissões do navegador e toque em Ativar.':'Para ver o mapa e avisar a chegada, permita a localização quando o navegador pedir.'}</div>`}
+   <div class="acts">${S.pos&&!ui.gpsDenied?'':'<button class="btn pri" data-act="gps">Ativar localização</button><button class="btn" data-act="pos-sheet">Informar manualmente</button>'}
+   <button class="btn ${(S.share&&S.share[S.me])?'ghost':'good'}" data-act="share">${(S.share&&S.share[S.me])?'Pausar compartilhamento':'Retomar compartilhamento'}</button>
+   ${window.VL_SYNC?'':'<button class="btn ghost" data-act="sim-arrive">Simular chegada (teste)</button>'}</div>
+   <p class="note">O GPS só atualiza com o app aberto. ${REAL_MAP?'':'As distâncias são reais; ruas e bairros do mapa são ilustração.'}</p></div>
   <section class="sec"><div class="sec-h"><h2>Missões com local</h2></div>
    ${rows.length?rows.map(({m,d})=>`<button type="button" class="row rowbtn" data-act="msel" data-id="${m.id}">${dot(BL[mState(m)])}<span class="nm">${esc(m.title)}<br><small>${esc(m.loc.name)}</small></span>${d==null?'':`<span class="dist">${fmtDist(d)}</span>`}</button>`).join(''):`<div class="empty">${her?'Nenhuma missão com local ainda. Informe o local ao criar uma missão ou toque em "Definir local" numa missão existente.':'Ela ainda não definiu locais para as missões.'}</div>`}
    ${noLoc?`<p class="note">${noLoc} missão${noLoc>1?'ões':''} em andamento sem local.</p>`:''}${secN?`<p class="note">${secN} missão${secN>1?'ões':''} surpresa: aparece${secN>1?'m':''} no mapa quando você chegar perto.</p>`:''}</section>${histHtml()}</section>`;
@@ -1179,7 +1204,7 @@ document.addEventListener('click',e=>{
       ui.mapSel=mm.id;mapApi.focus(mm);
       render();{const h=$('#map-host');if(h)h.scrollIntoView({block:'center'})}break;
     }
-    case 'gps':tryGps().then(ok=>{if(ok){if(!checkArrival())render()}else openSheet({kind:'pos'})});break;
+    case 'gps':ui.gpsDenied=false;tryGps().then(ok=>{if(ok){startAuto();if(!checkArrival())render()}else{ui.gpsDenied=true;render()}});break;
     case 'pos-sheet':openSheet({kind:'pos'});break;
     case 'pos-clear':S.pos=null;S.posBy=S.posBy||{};S.posBy[S.me]=null;ORG={lat:DEF.lat,lng:DEF.lng};mv.cx=0;mv.cy=0;save();render();break;
     case 'save-pos':{
@@ -1262,6 +1287,7 @@ document.addEventListener('change',e=>{
 
 tick();render();
 setInterval(tick,60000);
+setTimeout(()=>{if(!window.VL_SYNC&&!(window.VL_CONFIG&&window.VL_CONFIG.url))window.vlAuto()},1500);
 </script>
 <script src="https://unpkg.com/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -1443,6 +1469,7 @@ async function enter(c,r,cd,isNew){
   render();
   await sync();
   listen();
+  if(window.vlAuto)window.vlAuto();
   render();
 }
 async function start(){
